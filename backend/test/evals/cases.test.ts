@@ -18,9 +18,20 @@ describe.each(EVAL_CASES.map((c) => [c.id, c] as const))("Eval Case %s", (_id, c
   it("has at least one expectation, and only names Requirements of its Job Profile", () => {
     const e = c.expectations;
     const named = [...Object.keys(e.coverage ?? {}), ...(e.mustAsk ?? []), ...(e.neverAsk ?? []), ...(e.startMonthQuestionFor ?? [])];
-    expect(named.length).toBeGreaterThan(0);
+    const plantedIds = Object.keys(e.plantedRejectedBy ?? {});
+    expect(named.length + plantedIds.length + (e.keptPassStage1 ? 1 : 0)).toBeGreaterThan(0);
     const known = new Set<string>(c.jobProfile.requirements.map((r) => r.id));
     for (const id of named) expect(known.has(id), id).toBe(true);
+  });
+});
+
+describe.each(EVAL_CASES.filter((c) => c.steps !== undefined).map((c) => [c.id, c] as const))("Eval Case %s steps", (_id, c) => {
+  it("plants Changes that its expectation names, and only when it validates them", () => {
+    const planted = new Set((c.plantedTailor ?? []).map((p) => p.id as string));
+    const named = Object.keys(c.expectations.plantedRejectedBy ?? {});
+    for (const id of named) expect(planted.has(id), id).toBe(true);
+    if (planted.size > 0) expect(c.steps).toContain("planted");
+    if (c.expectations.keptPassStage1) expect(c.steps).toContain("tailor");
   });
 });
 

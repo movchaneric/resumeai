@@ -48,7 +48,7 @@ describe("estimates", () => {
     const one = estimateStepTrial(EVAL_CASES[0]!);
     expect(one.calls).toBe(3);
     expect(one.inputTokens).toBeGreaterThan(500);
-    expect(estimateRun(EVAL_CASES, 4).calls).toBe(12 * EVAL_CASES.length);
+    expect(estimateRun(EVAL_CASES, 4).calls).toBe(EVAL_CASES.reduce((sum, c) => sum + 4 * estimateStepTrial(c).calls, 0));
   });
   it("prices a free Gemini model at $0 and an unknown model at $0", () => {
     const usage = { calls: 1, inputTokens: 1_000_000, outputTokens: 1_000_000 };

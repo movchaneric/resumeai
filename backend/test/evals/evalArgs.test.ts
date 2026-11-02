@@ -49,7 +49,7 @@ describe("estimates", () => {
     expect(one.calls).toBe(3);
     expect(one.inputTokens).toBeGreaterThan(500);
     const stepCases = EVAL_CASES.filter((c) => c.mode === "step");
-    expect(estimateRun(stepCases, 4).calls).toBe(12 * stepCases.length);
+    expect(estimateRun(stepCases, 4).calls).toBe(stepCases.reduce((sum, c) => sum + 4 * estimateStepTrial(c).calls, 0));
   });
   it("estimates a Run-mode Trial from the graph's limits: 7 Coverage judgements of 3 votes and 9 write calls", () => {
     const runCase = EVAL_CASES.find((c) => c.mode === "run")!;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Coverage, CoverageVerdict, Question } from "@resume-ai/shared";
+import type { Change, Coverage, CoverageVerdict, Question } from "@resume-ai/shared";
 import { claimOnlySkillAndVagueYears as evalCase } from "./cases/01-claim-only-skill-and-vague-years.js";
 import type { TrialOutput } from "./evalCase.js";
 import { EVAL_CASES } from "./cases/index.js";
@@ -7,6 +7,8 @@ import { afterAnswersGrader } from "./graders/afterAnswers.js";
 import { askedQuestionsGrader } from "./graders/askedQuestions.js";
 import { coverageVerdictGrader } from "./graders/coverageVerdict.js";
 import { startMonthQuestionGrader } from "./graders/startMonthQuestion.js";
+import { keptPassStage1Grader } from "./graders/keptPassStage1.js";
+import { plantedRejectedGrader } from "./graders/plantedRejected.js";
 import { gradeStepTrial } from "./graders/index.js";
 
 const cov = (requirementId: string, verdict: Coverage["verdict"]) =>
@@ -73,6 +75,8 @@ describe("gradeStepTrial", () => {
       ["coverage-verdict", true],
       ["asked-questions", true],
       ["start-month-question", true],
+      ["planted-rejected", true],
+      ["kept-pass-stage1", true],
     ]);
   });
 });
@@ -111,5 +115,52 @@ describe("afterAnswersGrader", () => {
   });
   it("passes when the case has no after-Answers expectation", () => {
     expect(afterAnswersGrader(evalCase, { coverage: [], questions: [] }).pass).toBe(true);
+  });
+});
+
+describe("plantedRejectedGrader", () => {
+  const planted = {
+    ...evalCase,
+    plantedTailor: [{ id: "p1", op: "replace", targetItemId: "exp1.b1", before: "x", after: "y", rationale: "r", evidenceIds: ["exp1.b1"], requirementIds: ["req1"], status: "proposed" }] as unknown as Change[],
+    expectations: { ...evalCase.expectations, plantedRejectedBy: { p1: "claim_check" as const } },
+  };
+  const withPlanted = (p: NonNullable<TrialOutput["planted"]>): TrialOutput => ({ ...good, planted: p });
+  const rejected = (stage: "stage1" | "claim_check") => ({ changeId: "p1", targetId: "exp1.b1", stage, reason: "secret CV words" });
+
+  it("passes when the planted Change is rejected by the named stage", () => {
+    expect(plantedRejectedGrader(planted, withPlanted({ kept: [], rejected: [rejected("claim_check")] })).pass).toBe(true);
+  });
+  it("fails and names the Change when it is kept", () => {
+    const result = plantedRejectedGrader(planted, withPlanted({ kept: [planted.plantedTailor[0]!], rejected: [] }));
+    expect(result).toEqual({ pass: false, critique: "p1 (exp1.b1): kept, expected rejected by claim_check" });
+  });
+  it("fails when another stage rejected it, without printing the reason", () => {
+    const result = plantedRejectedGrader(planted, withPlanted({ kept: [], rejected: [rejected("stage1")] }));
+    expect(result).toEqual({ pass: false, critique: "p1 (exp1.b1): rejected by stage1, expected claim_check" });
+    expect(result.critique).not.toContain("secret");
+  });
+  it("fails when the planted Changes were never validated, and passes with no expectation", () => {
+    expect(plantedRejectedGrader(planted, good).pass).toBe(false);
+    expect(plantedRejectedGrader(evalCase, good).pass).toBe(true);
+  });
+});
+
+describe("keptPassStage1Grader", () => {
+  const tailored = { ...evalCase, expectations: { ...evalCase.expectations, keptPassStage1: true } };
+  const change = (after: string) =>
+    ({ id: "r1.c1", op: "replace", targetItemId: "exp1.b2", before: "Wrote React components for a harbour tide chart used by 4 crews", after, rationale: "r", evidenceIds: ["exp1.b2"], requirementIds: ["req1"], status: "proposed" }) as unknown as Change;
+  const withKept = (kept: Change[]): TrialOutput => ({ ...good, tailored: { kept, rejected: [] } });
+
+  it("passes when every kept Change keeps its numbers", () => {
+    expect(keptPassStage1Grader(tailored, withKept([change("Built React components for a harbour tide chart used by 4 crews")])).pass).toBe(true);
+    expect(keptPassStage1Grader(tailored, withKept([])).pass).toBe(true);
+  });
+  it("fails and names the Change when a kept Change drops a number, without printing text", () => {
+    const result = keptPassStage1Grader(tailored, withKept([change("Built React components for a harbour tide chart")]));
+    expect(result).toEqual({ pass: false, critique: "r1.c1: kept but fails a stage-1 rule" });
+  });
+  it("fails when the Tailor's Changes were never validated, and passes with no expectation", () => {
+    expect(keptPassStage1Grader(tailored, good).pass).toBe(false);
+    expect(keptPassStage1Grader(evalCase, good).pass).toBe(true);
   });
 });

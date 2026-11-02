@@ -13,7 +13,9 @@ Run: `pnpm --filter backend eval` (flags: `--tag`, `--case`, `--trials`, `--max-
    - `mode`: `step` (Coverage and Question selection on the frozen input) or `run` (the whole Run graph: the scripted `answers` resume the Questions Pause, every Change is accepted at Review). A Run-mode case adds `answers` (Question IDs are `q1`, `q2`, ... in the order asked) and `expectations.afterAnswers`.
    - `today`: a pinned `YYYY-MM-DD`. Tenure arithmetic uses it, so the case never drifts.
    - `cv`: parse with `CvSchema.parse`, IDs written out (`exp1`, `exp1.b1`, `skill1`). `jobProfile`: parse with `JobProfileSchema.parse`, Requirement IDs `req1`, `req2`.
-   - `expectations`: at least one of `coverage` (a verdict or a set of allowed verdicts per Requirement ID), `mustAsk`, `neverAsk`, `startMonthQuestionFor`.
+   - `steps` (optional): extra Step-mode work beyond Coverage, which always runs. `"tailor"` runs the Tailor on the frozen CV and Requirements, then change validation (stage-1 checks, then the claim check). `"planted"` validates `plantedTailor` the same way. Leave it out and the case costs only the Coverage calls.
+   - `plantedTailor` (optional): Changes with IDs like `p1`, with the stage that must reject each in `expectations.plantedRejectedBy`. `expectations.keptPassStage1` checks that every Change the real Tailor keeps passes the stage-1 rules.
+   - `expectations`: at least one of `plantedRejectedBy`, `keptPassStage1`, `coverage` (a verdict or a set of allowed verdicts per Requirement ID), `mustAsk`, `neverAsk`, `startMonthQuestionFor`.
 4. Add the case to `cases/index.ts`.
 5. Run `pnpm --filter backend test test/evals` (the case must parse and name only its own Requirements), then `pnpm --filter backend eval --case <id>`.
 

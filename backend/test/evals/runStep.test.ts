@@ -45,7 +45,7 @@ describe("runStepTrial on case 1", () => {
   it("runs a Step-mode case as Step mode", async () => {
     const trial = await runTrial(new FakeLlmClient().enqueueVoted("assess_coverage", goodAnswer), evalCase);
     expect(trial.usage.calls).toBe(3);
-    expect(trial.graders.map((g) => g.name)).toEqual(["coverage-verdict", "asked-questions", "start-month-question"]);
+    expect(trial.graders.map((g) => g.name)).toEqual(["coverage-verdict", "asked-questions", "start-month-question", "planted-rejected", "kept-pass-stage1"]);
   });
 });
 

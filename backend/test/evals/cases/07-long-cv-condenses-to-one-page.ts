@@ -2,6 +2,7 @@
 // With a Judge that meets all three, nothing is left to ask or tailor, so the Run goes straight from the first Coverage to Condensing: reword, then drop bullets, until the
 // Tailored CV fits one page. The three cited bullets (exp1.b1, exp1.b2, exp2.b1) must stay, no job may lose its last bullet, and only
 // bullets may go. The case grades Condensing only, so it names no Coverage verdict. Pinned today 2026-10-01; no Requirement depends on tenure.
+// First real run (2026-11-02) failed one-page 0/3, 5 to 11 lines over; it stays a Capability Case until Condensing reaches one page on its own.
 import { CvSchema, JobProfileSchema } from "@resume-ai/shared";
 import { assignCvIds } from "@/extraction/assignIds.js";
 import type { EvalCase } from "../evalCase.js";

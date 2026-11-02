@@ -6,7 +6,7 @@ import type { EvalCase } from "../evalCase.js";
 export const nodeShownInUseWithFullMonths: EvalCase = {
   id: "02-node-shown-in-use-with-full-months",
   title: "Node.js shown in a job with full months reaches 3+ years: met and never asked",
-  tags: ["capability"],
+  tags: ["regression"],
   mode: "step",
   today: "2026-06-15",
   cv: CvSchema.parse({

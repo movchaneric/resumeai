@@ -2,7 +2,7 @@
 
 Made-up Eval Cases that check the product's judgement steps against a real Judge model. See ADR 0010 and `docs/slices/09-evals/`.
 
-Run: `pnpm --filter backend eval` (flags: `--tag`, `--case`, `--trials`, `--max-cost`, `--max-calls`, `--parallel`, `--out`, `--help`). It prints the estimate first and refuses to start above a cap. It needs no database. Exit codes: 0 when no Regression Case has a failing Trial, 2 when one does (the report is printed and written first), 1 for bad arguments, a cap refusal or an unexpected error. CI never calls a model: it only checks that each case parses and that the graders and report work on stored output.
+Run: `pnpm --filter backend eval` (flags: `--tag`, `--case`, `--trials`, `--max-cost`, `--max-calls`, `--parallel`, `--rpm`, `--out`, `--help`). `--rpm N` (default 12) keeps the Judge under the free tier's 15 requests per minute: at most N model calls start in any 60 seconds, so a run takes at least calls / N minutes (the estimate says how many). It prints the estimate first and refuses to start above a cap. It needs no database. Exit codes: 0 when no Regression Case has a failing Trial, 2 when one does (the report is printed and written first), 1 for bad arguments, a cap refusal or an unexpected error. CI never calls a model: it only checks that each case parses and that the graders and report work on stored output.
 
 ## Add a case
 

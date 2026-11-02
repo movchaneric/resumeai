@@ -1,17 +1,17 @@
 // Arguments of `pnpm --filter backend eval`, and the cost and call caps. Pure.
 import type { Usage } from "./evalCase.js";
 
-export const EVAL_DEFAULTS = { trials: 3, maxCost: 5, maxCalls: 200, parallel: 2 };
+export const EVAL_DEFAULTS = { trials: 3, maxCost: 5, maxCalls: 200, parallel: 2, rpm: 12 };
 
 export type EvalArgs =
-  | { ok: true; tag?: "regression" | "capability"; caseId?: string; trials: number; maxCost: number; maxCalls: number; parallel: number; out?: string; help: boolean }
+  | { ok: true; tag?: "regression" | "capability"; caseId?: string; trials: number; maxCost: number; maxCalls: number; parallel: number; rpm: number; out?: string; help: boolean }
   | { ok: false };
 
 const positiveInt = (value: string | undefined): number | undefined => (value !== undefined && /^[0-9]+$/.test(value) && Number(value) >= 1 ? Number(value) : undefined);
 const nonNegativeNumber = (value: string | undefined): number | undefined =>
   value !== undefined && /^[0-9]+(\.[0-9]+)?$/.test(value) ? Number(value) : undefined;
 
-/** `[--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--out <file>] [--help]`. */
+/** `[--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--rpm N] [--out <file>] [--help]`. */
 export function parseEvalArgs(args: string[]): EvalArgs {
   const opts = { ...EVAL_DEFAULTS };
   let tag: "regression" | "capability" | undefined;
@@ -30,11 +30,12 @@ export function parseEvalArgs(args: string[]): EvalArgs {
       if (!value || value.startsWith("--")) return { ok: false };
       if (arg === "--case") caseId = value;
       else out = value;
-    } else if (arg === "--trials" || arg === "--max-calls" || arg === "--parallel") {
+    } else if (arg === "--trials" || arg === "--max-calls" || arg === "--parallel" || arg === "--rpm") {
       const n = positiveInt(args[++i]);
       if (n === undefined) return { ok: false };
       if (arg === "--trials") opts.trials = n;
       else if (arg === "--max-calls") opts.maxCalls = n;
+      else if (arg === "--rpm") opts.rpm = n;
       else opts.parallel = n;
     } else if (arg === "--max-cost") {
       const n = nonNegativeNumber(args[++i]);

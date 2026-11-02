@@ -67,4 +67,25 @@ describe("the Condensing Eval Case in Run mode", () => {
     expect(failing[0]!.critique).toMatch(/^the Tailored CV is [0-9]+ lines over one page$/);
     expect(trial.output!.fit).toEqual({ fits: false, overByLines: expect.any(Number) });
   });
+
+  it("still reaches Condensing when the Judge leaves a must-have unmet and the case has no Answer for its Question", async () => {
+    // The product records no Answer for a Question nobody answered (no evidence, no Confirmed Gap), so the Run goes on to
+    // its two tailoring rounds (empty here) and then to Condensing; the runner needs no filler Answer.
+    const unmet = { verdicts: [{ requirementId: "req1", reason: "r", evidenceIds: [], verdict: "unmet" }, verdict("req2", ["exp1.b2"]), verdict("req3", ["exp2.b1"])] };
+    const empty = { changes: [] };
+    const judge = new FakeLlmClient()
+      .enqueueVoted("assess_coverage", unmet)
+      .enqueue("tailor", empty, empty)
+      .enqueue("condense_reword", reword)
+      .enqueue("claim_check", supported)
+      .enqueue("condense_drop", drops(allBullets));
+    const trial = await runTrial(judge, evalCase);
+    expect(trial.error).toBeUndefined();
+    expect(trial.output!.questions.map((q) => q.requirementId)).toEqual(["req1"]);
+    expect(trial.output!.exitReason).toBe("ceiling");
+    expect(trial.output!.fit?.fits).toBe(true);
+    expect(trial.graders.filter((g) => !g.pass)).toEqual([]);
+    expect(judge.calls.filter((c) => c.name === "tailor")).toHaveLength(2);
+    expect(judge.calls.some((c) => c.name === "condense_drop")).toBe(true);
+  });
 });

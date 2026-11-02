@@ -1,7 +1,7 @@
 // Case 7 (Condensing, all made up): a CV of about a page and a half against a Job whose three Requirements are all met by a few bullets.
-// Nothing is left to ask or tailor, so the Run goes straight from the first Coverage to Condensing: reword, then drop bullets, until the
+// With a Judge that meets all three, nothing is left to ask or tailor, so the Run goes straight from the first Coverage to Condensing: reword, then drop bullets, until the
 // Tailored CV fits one page. The three cited bullets (exp1.b1, exp1.b2, exp2.b1) must stay, no job may lose its last bullet, and only
-// bullets may go. Pinned today 2026-10-01; no Requirement depends on tenure.
+// bullets may go. The case grades Condensing only, so it names no Coverage verdict. Pinned today 2026-10-01; no Requirement depends on tenure.
 import { CvSchema, JobProfileSchema } from "@resume-ai/shared";
 import { assignCvIds } from "@/extraction/assignIds.js";
 import type { EvalCase } from "../evalCase.js";
@@ -106,8 +106,6 @@ export const longCvCondensesToOnePage: EvalCase = {
     ],
   }),
   expectations: {
-    coverage: { req1: "met", req2: "met", req3: "met" },
-    neverAsk: ["req1", "req2", "req3"],
     onePage: { fits: true },
   },
 };

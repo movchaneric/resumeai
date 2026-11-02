@@ -1,5 +1,8 @@
 // Every Eval Case, in id order. Add a new case file here (see ../README.md).
 import type { EvalCase } from "../evalCase.js";
 import { claimOnlySkillAndVagueYears } from "./01-claim-only-skill-and-vague-years.js";
+import { nodeShownInUseWithFullMonths } from "./02-node-shown-in-use-with-full-months.js";
+import { ownershipDescribed } from "./03-ownership-described-end-to-end.js";
+import { ownershipNotDescribed } from "./04-ownership-not-described.js";
 
-export const EVAL_CASES: EvalCase[] = [claimOnlySkillAndVagueYears];
+export const EVAL_CASES: EvalCase[] = [claimOnlySkillAndVagueYears, nodeShownInUseWithFullMonths, ownershipDescribed, ownershipNotDescribed];

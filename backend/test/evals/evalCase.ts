@@ -1,6 +1,7 @@
 // The Eval Case: one made-up scenario with a frozen CV and Job Profile, a pinned today and what a good outcome looks like.
 // Plain TypeScript built from the shared schemas. No model, no database.
 import type { Answer, Change, Coverage, CoverageVerdict, Cv, ExitReason, JobProfile, Question } from "@resume-ai/shared";
+import type { FitResult } from "@/export/fit.js";
 
 /** `regression` cases must keep passing; `capability` cases may fail today. `holdout` cases are kept out of prompt tuning. */
 export type EvalTag = "regression" | "capability" | "holdout";
@@ -25,6 +26,8 @@ export type EvalExpectations = {
     /** The Match Score after the Answers is above the one before them. */
     scoreRises?: boolean;
   };
+  /** Run mode: the Tailored CV (every Change accepted at Review) must fit one page (`fits: true`), or is expected not to fit (`fits: false`). Also turns on the Condensing-rule Graders. */
+  onePage?: { fits: boolean };
   /** Per planted Change ID, the stage that must reject it. Needs `plantedTailor` and `steps: ["planted"]`. */
   plantedRejectedBy?: Record<string, RejectionStageName>;
   /** Every Change the real Tailor keeps must pass the stage-1 rules. Needs `steps: ["tailor"]`. */
@@ -71,6 +74,14 @@ export type TrialOutput = {
   scoreAtReview?: number;
   /** Run mode only: why the Run left tailoring, as the Review Pause saw it. */
   exitReason?: ExitReason | null;
+  /** Run mode only: the Run's end state, for grading the Tailored CV. `finalCv` is the original CV with every Change accepted at Review. */
+  finalCv?: Cv;
+  /** Run mode only: every Change of the Run at its end (tailoring rounds and Condensing), with its Review status. */
+  finalChanges?: Change[];
+  /** Run mode only: the Coverage at the end of the Run (after Condensing's and the final re-judge). */
+  finalCoverage?: Coverage[];
+  /** Run mode only: `fitOf` on `finalCv`, taken in the runner so the Graders stay pure. */
+  fit?: FitResult;
   /** Present when the case runs the `tailor` step. */
   tailored?: ValidatedChanges;
   /** Present when the case runs the `planted` step. */

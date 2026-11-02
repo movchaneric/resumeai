@@ -24,7 +24,7 @@ describe("runTrial on a Run-mode case", () => {
     const trial = await runTrial(judge, evalCase);
     expect(trial.error).toBeUndefined();
     expect(trial.graders.filter((g) => !g.pass)).toEqual([]);
-    expect(trial.graders.map((g) => g.name)).toEqual(["coverage-verdict", "asked-questions", "start-month-question", "planted-rejected", "kept-pass-stage1", "after-answers"]);
+    expect(trial.graders.map((g) => g.name)).toEqual(["coverage-verdict", "asked-questions", "start-month-question", "planted-rejected", "kept-pass-stage1", "after-answers", "one-page", "no-job-emptied", "only-bullets-removed", "removed-not-cited"]);
     expect(trialPassed(trial)).toBe(true);
 
     const output = trial.output!;

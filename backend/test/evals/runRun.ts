@@ -10,7 +10,8 @@
 import { randomUUID } from "node:crypto";
 import type { JobProfile, RunId } from "@resume-ai/shared";
 import type { BaseCheckpointSaver } from "@langchain/langgraph";
-import type { Coverage } from "@resume-ai/shared";
+import { applyChanges, keptChanges, type Coverage } from "@resume-ai/shared";
+import { fitOf } from "@/export/fit.js";
 import { createMemoryCheckpointer } from "@/graph/memoryCheckpointer.js";
 import type { JobProfileCache } from "@/graph/jobProfileCache.js";
 import { LangGraphRunner } from "@/graph/runner.js";
@@ -62,7 +63,8 @@ export async function runRunTrial(judge: LlmClient, evalCase: EvalCase): Promise
     // A Run with no Questions goes straight to Review (nothing to answer, so the Answers' fields stay the first Coverage).
     const atReview = paused.position === "answers" ? await runner.answer(runId, evalCase.answers ?? []) : paused;
     if (atReview.position !== "review") throw new Error(`The Run did not reach Review (${atReview.position ?? "still running"})`);
-    await runner.review(runId, atReview.changes.map((c) => ({ changeId: c.id, decision: "accept" as const })), []);
+    const ended = await runner.review(runId, atReview.changes.map((c) => ({ changeId: c.id, decision: "accept" as const })), []);
+    const finalCv = applyChanges(ended.cv ?? evalCase.cv, keptChanges(ended.changes));
     // "After the Answers" is the checkpoint of `rejudge_answers`, not Review: tailoring rounds can move the score too.
     const answered = await afterAnswersState(checkpointer, runId);
     const output: TrialOutput = {
@@ -73,6 +75,10 @@ export async function runRunTrial(judge: LlmClient, evalCase: EvalCase): Promise
       ...((answered ? answered.score : atReview.scoreAfter) !== null ? { scoreAfterAnswers: (answered ? answered.score : atReview.scoreAfter)! } : {}),
       ...(atReview.scoreAfter !== null ? { scoreAtReview: atReview.scoreAfter } : {}),
       exitReason: atReview.exitReason,
+      finalCv,
+      finalChanges: ended.changes,
+      finalCoverage: ended.coverage ?? [],
+      fit: await fitOf(finalCv),
     };
     return { output, graders: gradeRunTrial(evalCase, output), usage: counted.usage() };
   } catch (error) {

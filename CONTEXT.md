@@ -119,3 +119,39 @@ _Avoid_: Keyword, buzzword, self-reported skill
 **Match Score**:
 A reproducible number from 0 to 100, aggregated deterministically from all Requirement Coverage verdicts, weighting must-haves above nice-to-haves, and responsibilities and Soft Skills below the other kinds of Requirement. It is not an ATS score and is not keyword-based.
 _Avoid_: ATS score, rating, fit
+
+**Judge**:
+The in-product model that makes the Run's judgements: the Job Profile, Coverage, the Tailor, the claim check and Condensing. Only CV Extraction uses the other model. It is part of the product, not of evals; an eval scores its work with a Grader.
+_Avoid_: Grader, evaluator (those score outputs in an eval)
+
+**Eval Case**:
+A made-up CV and Job Description, written for the eval and never a real person's, with the owner's expected results for the steps it tests. Its inputs are frozen at the stage it tests: a Coverage, Questions, Tailor or Condensing case starts from a fixed structured CV and Job Profile, so Requirements stay the same between Trials; it may carry scripted Answers. Each case is a Regression Case or a Capability Case, and may also be a Holdout Case.
+_Avoid_: Test case (that is a unit test), example, sample
+
+**Eval Set**:
+All the Eval Cases, kept in the repo as the one source of truth.
+_Avoid_: Dataset, benchmark, golden set
+
+**Regression Case**:
+An Eval Case that must pass; a failing one blocks the change that broke it. A Capability Case that passes reliably becomes one.
+_Avoid_: Golden case, must-pass test
+
+**Capability Case**:
+An Eval Case that does not pass yet: a known failure or a goal to climb toward. It is reported, never a blocker.
+_Avoid_: Stretch case, failing test
+
+**Holdout Case**:
+An Eval Case kept out of sight when a prompt change is proposed, and used only to check that change. A change that passes the cases it was shaped on but fails a Holdout Case is overfitted and rejected.
+_Avoid_: Test split, hidden case
+
+**Trial**:
+One run of one Eval Case. The model is not deterministic, so each case runs several Trials and passes only when every Trial passes.
+_Avoid_: Attempt, iteration, run (a Run is the product's tailoring session)
+
+**Grader**:
+The code that decides whether one Trial's output meets an Eval Case's expectation, returning pass or fail with a short critique. A Code Grader decides with rules alone; a Model Grader asks a model and must first agree with the owner's own labels.
+_Avoid_: Judge (the in-product model), evaluator, scorer, metric
+
+**Eval Report**:
+The result of running the Eval Set: pass or fail per case and Grader across Trials, and the cost. It never contains CV text beyond the made-up cases, and a change to a prompt or a model setting quotes the report from before and after.
+_Avoid_: Scorecard, benchmark results

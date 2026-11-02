@@ -81,6 +81,7 @@ frontend/test/   mirrors src (ui/, api/, routes/, features/); helpers in test/he
 - Husky hooks (`pnpm install` sets them up): `pre-commit` builds shared and runs `pnpm typecheck`; `post-merge`/`post-checkout` run `prisma generate` when the schema changed; `pre-push` blocks commits that contain a name from `local-cvs/.private-names` (by hand: `scripts/privacy-check.sh`). Tests are left to CI. Don't skip a hook with `--no-verify` unless the owner asks.
 - Check a new async test file for flakiness with `scripts/flake-check.sh <file>` before committing.
 - Code review also checks `CODING_STANDARDS.md`.
+- A PR that changes a prompt, a Coverage rule, the Tailor, the claim check, Extraction, Condensing or a model setting quotes the Eval Report from before and after (`pnpm --filter backend eval`, run by hand; see `backend/test/evals/README.md`). Exit code 2 means a Regression Case failed. Prompt changes follow `docs/slices/09-evals/prompt-proposals.md` (ADR 0010).
 
 ## Agent skills
 

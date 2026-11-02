@@ -30,3 +30,10 @@ Why: #90. A Run asked about React and Node.js (named in the skills list) and "2+
 - **Seams.** The Judge as `LlmClient` (CI drives both modes with the fake client), Graders as pure functions, and the Eval Report as a pure renderer. No `src/` interface change is expected beyond threading today through Run mode if needed.
 - **Free Gemini Judge (owner, 2026-11-02).** The models in use are free Gemini ones, so a dollar cap protects nothing. The script also estimates model calls and stops above `--max-calls`; a model without a known price counts as $0, noted in the report. Parallelism defaults low for the free tier's rate limits. Cost figures in the research note (gpt-4.1) don't apply.
 - **Tickets** (under #92): #93 tracer bullet (case 1, Step mode, Graders, report, script); #94 cases 2 and 3; #95 claim-check trap and stage-1; #96 Run mode and the Answer loop; #97 Condensing case; #98 first real Eval Report, tags and process docs (run by the owner). #94, #95 and #96 wait on #93; #97 on #96; #98 on #94, #95 and #97.
+- **`--rpm` (owner, 2026-11-02).** The free tier allows 15 requests per minute on the Judge model (500 a day), and the product client retries only after 1 s and 4 s. The eval script throttles the Judge to `--rpm` calls per minute (default 12) and retries after 15, 30 and 60 s. Test code only.
+
+## First real Eval Report (owner, 2026-11-02)
+- Judge `gemini-3.5-flash-lite`, 3 Trials, 109 calls, no Trial errors.
+- Cases 01 to 06 passed 3/3 and became Regression Cases.
+- Case 07 (long CV, Condensing) passed 0/3: `one-page` failed with the Tailored CV 5 to 11 lines over one page. The fake-model test shows the rules allow enough removals to fit, so the real Condensing steps remove too few. It stays a Capability Case.
+- Prompt proposals follow [`prompt-proposals.md`](./prompt-proposals.md); the Eval Report rule is in `CLAUDE.md` (Workflow).

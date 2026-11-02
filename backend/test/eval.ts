@@ -1,5 +1,5 @@
 // Dev script: runs the Eval Set against the Judge model and prints an Eval Report (slice 9). Calls a real model.
-// Run with `pnpm --filter backend eval [--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--out <file>]`.
+// Run with `pnpm --filter backend eval [--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--rpm N] [--out <file>]`.
 // The markdown report goes to stdout (and to --out); progress and the estimate go to stderr. Needs no database.
 import "dotenv/config";
 import { writeFileSync } from "node:fs";
@@ -15,9 +15,10 @@ import { EVAL_CASES } from "./evals/cases/index.js";
 import { capRefusal, EVAL_DEFAULTS, parseEvalArgs, selectCases } from "./evals/evalArgs.js";
 import { addUsage, costUsd, estimateRun, NO_USAGE } from "./evals/evalCost.js";
 import { exitCodeOf, renderEvalReport, type CaseResult } from "./evals/evalReport.js";
+import { rateLimitedLlm } from "./evals/rateLimit.js";
 import { runTrial } from "./evals/runStep.js";
 
-const USAGE = `Usage: pnpm --filter backend eval [--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--out <file>]
+const USAGE = `Usage: pnpm --filter backend eval [--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--rpm N] [--out <file>]
 
   --tag <tag>        only cases with this tag (regression or capability)
   --case <id>        only this case, for example 01-claim-only-skill-and-vague-years
@@ -25,6 +26,7 @@ const USAGE = `Usage: pnpm --filter backend eval [--tag regression|capability] [
   --max-cost <usd>   refuse to start if the estimated cost is above this (default ${EVAL_DEFAULTS.maxCost})
   --max-calls N      refuse to start if the estimated model calls are above this (default ${EVAL_DEFAULTS.maxCalls})
   --parallel K       at most K Trials at once (default ${EVAL_DEFAULTS.parallel}; the free Judge model has rate limits)
+  --rpm N            at most N Judge calls start in any 60 seconds (default ${EVAL_DEFAULTS.rpm}; the free tier allows 15)
   --out <file>       also write the markdown report to this file
   --help             show this text
 
@@ -33,6 +35,8 @@ Exit codes: 0 when no Regression Case has a failing Trial, 2 when one does (the 
 Reads backend/.env. The Judge is LLM_JUDGE_MODEL (or LLM_MODEL). Needs no database.
 The estimate is printed to stderr before any model call. The report holds case IDs, titles, Requirement IDs,
 verdicts and critiques only, never CV text.`;
+
+const JUDGE_RETRY_DELAYS_MS = [15_000, 30_000, 60_000];
 
 const base = process.env.INIT_CWD ?? process.cwd();
 
@@ -46,7 +50,7 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
-  const { trials, maxCost, maxCalls, parallel, out } = parsed;
+  const { trials, maxCost, maxCalls, parallel, rpm, out } = parsed;
 
   const cases = selectCases(EVAL_CASES, parsed);
   if (cases.length === 0) {
@@ -61,7 +65,7 @@ async function main(): Promise<number> {
   const estimate = estimateRun(cases, trials);
   const estimatedCost = costUsd(judgeModel, estimate);
   console.error(
-    `Estimate: ${cases.length} case(s) x ${trials} Trial(s), ${estimate.calls} calls, about ${estimate.inputTokens} input and ${estimate.outputTokens} output tokens, $${estimatedCost.toFixed(4)} (judge ${judgeModel}; caps ${maxCalls} calls, $${maxCost}).`,
+    `Estimate: ${cases.length} case(s) x ${trials} Trial(s), ${estimate.calls} calls, about ${estimate.inputTokens} input and ${estimate.outputTokens} output tokens, $${estimatedCost.toFixed(4)} (judge ${judgeModel}; caps ${maxCalls} calls, $${maxCost}). At ${rpm} calls per minute it takes at least ${Math.ceil(estimate.calls / rpm)} min.`,
   );
   const refusal = capRefusal(estimate, estimatedCost, { maxCalls, maxCost });
   if (refusal !== null) {
@@ -70,7 +74,10 @@ async function main(): Promise<number> {
   }
 
   const provider = setupTracing(config);
-  const judge = new LangChainLlmClient({ ...config.llm, model: judgeModel });
+  // The throttle wraps the Judge here, so Step mode and the Run graph (`judgeLlm`) both go through it; Run mode's extraction is a stub
+  // and is neither throttled nor counted. The client's own retries happen inside one throttled call and bypass the throttle, so their
+  // delays are long enough for a 429 to clear within the per-minute window.
+  const judge = rateLimitedLlm(new LangChainLlmClient({ ...config.llm, model: judgeModel, retryDelaysMs: JUDGE_RETRY_DELAYS_MS }), rpm);
   const jobs = cases.flatMap((c) => Array.from({ length: trials }, () => c));
   const start = performance.now();
   let done = 0;

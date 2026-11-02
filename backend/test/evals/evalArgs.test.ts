@@ -5,17 +5,17 @@ import { EVAL_CASES } from "./cases/index.js";
 
 describe("parseEvalArgs", () => {
   it("uses the defaults", () => {
-    expect(parseEvalArgs([])).toEqual({ ok: true, trials: 3, maxCost: 5, maxCalls: 200, parallel: 2, help: false });
+    expect(parseEvalArgs([])).toEqual({ ok: true, trials: 3, maxCost: 5, maxCalls: 200, parallel: 2, rpm: 12, help: false });
   });
   it("reads every option", () => {
-    expect(parseEvalArgs(["--tag", "capability", "--case", "01-x", "--trials", "5", "--max-cost", "0.5", "--max-calls", "30", "--parallel", "1", "--out", "r.md"])).toEqual({
-      ok: true, tag: "capability", caseId: "01-x", trials: 5, maxCost: 0.5, maxCalls: 30, parallel: 1, out: "r.md", help: false,
+    expect(parseEvalArgs(["--tag", "capability", "--case", "01-x", "--trials", "5", "--max-cost", "0.5", "--max-calls", "30", "--parallel", "1", "--rpm", "9", "--out", "r.md"])).toEqual({
+      ok: true, tag: "capability", caseId: "01-x", trials: 5, maxCost: 0.5, maxCalls: 30, parallel: 1, rpm: 9, out: "r.md", help: false,
     });
   });
   it("reads --help", () => {
     expect(parseEvalArgs(["--help"])).toMatchObject({ ok: true, help: true });
   });
-  it.each([["--tag", "other"], ["--trials", "0"], ["--trials", "x"], ["--max-cost", "-1"], ["--case"], ["--bogus"]])("rejects %s %s", (...args) => {
+  it.each([["--tag", "other"], ["--trials", "0"], ["--rpm", "0"], ["--rpm", "1.5"], ["--rpm"], ["--trials", "x"], ["--max-cost", "-1"], ["--case"], ["--bogus"]])("rejects %s %s", (...args) => {
     expect(parseEvalArgs(args)).toEqual({ ok: false });
   });
 });

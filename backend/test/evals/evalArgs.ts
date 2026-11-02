@@ -53,7 +53,7 @@ export function capRefusal(estimate: Usage, estimatedCostUsd: number, caps: { ma
   return reasons.length === 0 ? null : `Refusing to start: ${reasons.join("; ")}.`;
 }
 
-/** The cases a run covers: by tag, by ID, or all of them. Run-mode cases are left out until Run mode exists. */
+/** The cases a run covers: by tag, by ID, or all of them. */
 export function selectCases<T extends { id: string; tags: string[]; mode: string }>(cases: T[], args: { tag?: string; caseId?: string }): T[] {
-  return cases.filter((c) => c.mode === "step" && (args.tag === undefined || c.tags.includes(args.tag)) && (args.caseId === undefined || c.id === args.caseId));
+  return cases.filter((c) => (args.tag === undefined || c.tags.includes(args.tag)) && (args.caseId === undefined || c.id === args.caseId));
 }

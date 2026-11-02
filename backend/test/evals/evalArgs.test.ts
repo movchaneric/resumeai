@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { capRefusal, parseEvalArgs, selectCases } from "./evalArgs.js";
-import { costUsd, estimateRun, estimateStepTrial } from "./evalCost.js";
+import { costUsd, estimateRun, estimateRunTrial, estimateStepTrial } from "./evalCost.js";
 import { EVAL_CASES } from "./cases/index.js";
 
 describe("parseEvalArgs", () => {
@@ -34,12 +34,12 @@ describe("capRefusal", () => {
 });
 
 describe("selectCases", () => {
-  it("filters by tag and id and leaves out Run-mode cases", () => {
+  it("filters by tag and id, and includes Run-mode cases", () => {
     expect(selectCases(EVAL_CASES, {}).length).toBe(EVAL_CASES.length);
     expect(selectCases(EVAL_CASES, { tag: "regression" })).toEqual([]);
     expect(selectCases(EVAL_CASES, { tag: "capability" })).toHaveLength(EVAL_CASES.length);
     expect(selectCases(EVAL_CASES, { caseId: EVAL_CASES[0]!.id })).toHaveLength(1);
-    expect(selectCases([{ id: "a", tags: ["regression"], mode: "run" }], {})).toEqual([]);
+    expect(selectCases([{ id: "a", tags: ["regression"], mode: "run" }], {})).toHaveLength(1);
   });
 });
 
@@ -48,7 +48,16 @@ describe("estimates", () => {
     const one = estimateStepTrial(EVAL_CASES[0]!);
     expect(one.calls).toBe(3);
     expect(one.inputTokens).toBeGreaterThan(500);
-    expect(estimateRun(EVAL_CASES, 4).calls).toBe(12 * EVAL_CASES.length);
+    const stepCases = EVAL_CASES.filter((c) => c.mode === "step");
+    expect(estimateRun(stepCases, 4).calls).toBe(12 * stepCases.length);
+  });
+  it("estimates a Run-mode Trial from the graph's limits: 7 Coverage judgements of 3 votes and 9 write calls", () => {
+    const runCase = EVAL_CASES.find((c) => c.mode === "run")!;
+    const one = estimateRunTrial(runCase);
+    expect(one.calls).toBe(7 * 3 + 9);
+    expect(one.calls).toBeGreaterThan(estimateStepTrial(runCase).calls);
+    expect(one.inputTokens).toBeGreaterThan(estimateStepTrial(runCase).inputTokens);
+    expect(estimateRun([runCase], 2).calls).toBe(2 * one.calls);
   });
   it("prices a free Gemini model at $0 and an unknown model at $0", () => {
     const usage = { calls: 1, inputTokens: 1_000_000, outputTokens: 1_000_000 };

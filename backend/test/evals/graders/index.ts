@@ -1,4 +1,5 @@
 import type { EvalCase, Grader, GraderResult, TrialOutput } from "../evalCase.js";
+import { afterAnswersGrader } from "./afterAnswers.js";
 import { askedQuestionsGrader } from "./askedQuestions.js";
 import { coverageVerdictGrader } from "./coverageVerdict.js";
 import { startMonthQuestionGrader } from "./startMonthQuestion.js";
@@ -10,8 +11,15 @@ export const STEP_GRADERS: { name: string; grade: Grader }[] = [
   { name: "start-month-question", grade: startMonthQuestionGrader },
 ];
 
+/** Run mode: the Step Graders on the Questions Pause, then the one on the Review Pause. */
+export const RUN_GRADERS: { name: string; grade: Grader }[] = [...STEP_GRADERS, { name: "after-answers", grade: afterAnswersGrader }];
+
 export type NamedGraderResult = GraderResult & { name: string };
 
 export function gradeStepTrial(evalCase: EvalCase, output: TrialOutput): NamedGraderResult[] {
   return STEP_GRADERS.map(({ name, grade }) => ({ name, ...grade(evalCase, output) }));
+}
+
+export function gradeRunTrial(evalCase: EvalCase, output: TrialOutput): NamedGraderResult[] {
+  return RUN_GRADERS.map(({ name, grade }) => ({ name, ...grade(evalCase, output) }));
 }

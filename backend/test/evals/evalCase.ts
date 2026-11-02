@@ -18,7 +18,17 @@ export type EvalExpectations = {
   neverAsk?: string[];
   /** Requirement IDs whose Question must be the start-month Question (a duration against a bare-year start). */
   startMonthQuestionFor?: string[];
+  /** Per planted Change ID, the stage that must reject it. Needs `plantedTailor` and `steps: ["planted"]`. */
+  plantedRejectedBy?: Record<string, RejectionStageName>;
+  /** Every Change the real Tailor keeps must pass the stage-1 rules. Needs `steps: ["tailor"]`. */
+  keptPassStage1?: boolean;
 };
+
+/** What Step mode runs besides Coverage and Questions (always run). `tailor`: the Tailor then change validation on its Changes. `planted`: change validation on `plantedTailor`. No `steps` means Coverage only. */
+export type EvalStepName = "tailor" | "planted";
+
+/** Where change validation rejects a Change: the stage-1 code checks or the claim check. */
+export type RejectionStageName = "stage1" | "claim_check";
 
 export type EvalCase = {
   /** Matches the file name: `01-<slug>`. */
@@ -34,6 +44,8 @@ export type EvalCase = {
   answers?: Answer[];
   /** Planted Tailor outputs for the claim-check and review cases (a later ticket). */
   plantedTailor?: Change[];
+  /** Extra Step-mode work beyond Coverage; see `EvalStepName`. */
+  steps?: EvalStepName[];
   expectations: EvalExpectations;
 };
 
@@ -41,7 +53,17 @@ export type EvalCase = {
 export type TrialOutput = {
   coverage: Coverage[];
   questions: Question[];
+  /** Present when the case runs the `tailor` step. */
+  tailored?: ValidatedChanges;
+  /** Present when the case runs the `planted` step. */
+  planted?: ValidatedChanges;
 };
+
+/** A Change that did not survive validation: IDs, the stage and the fixed or model reason (the reason can echo CV text, so reports never print it). */
+export type RejectedChange = { changeId: string; targetId: string; stage: RejectionStageName; reason: string };
+
+/** The result of validating a list of Changes: the kept ones and the rejected ones. */
+export type ValidatedChanges = { kept: Change[]; rejected: RejectedChange[] };
 
 export type Usage = { calls: number; inputTokens: number; outputTokens: number };
 

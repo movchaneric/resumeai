@@ -1,6 +1,6 @@
 # Slice 9: evals for the Run pipeline, decisions
 
-Spec: not yet created (link the `Slice 09: Evals` issue here once it exists).
+Spec: #92.
 Research: [`notes-eval-research.md`](./notes-eval-research.md). ADR: [0010](../../adr/0010-offline-evals-on-made-up-cases-and-proposed-prompt-changes.md).
 
 Why: #90. A Run asked about React and Node.js (named in the skills list) and "2+ years" for a role dated "2024 – now". #90 fixed the rules (PR #91); this slice adds evals that catch that class of problem and give later prompt work something to measure against.
@@ -26,3 +26,5 @@ Why: #90. A Run asked about React and Node.js (named in the skills list) and "2+
 - **Tags.** A case passing all Trials on its first run is a Regression Case, otherwise a Capability Case. Holdout Cases start when the set reaches 10 (1 in 5).
 - **Strictness.** 3 Trials; a Regression Case passes only if all 3 pass. One that fails on unchanged code moves to Capability with an issue naming it, never loosened. Capability Cases report passes out of 3.
 - **From a real failure to a case.** The owner opens an issue describing the pattern, with no CV text. A Sonnet agent drafts a made-up case that reproduces it, the owner confirms the expectations, and it lands as a failing Capability Case before the fix. The fix PR makes it pass and moves it to Regression. Written in the cases README.
+- **Pinned today.** Each Eval Case pins its own today, passed to the runner, because tenure is computed as of today (#90) and a "2024 – now" case would otherwise change verdict over time.
+- **Seams.** The Judge as `LlmClient` (CI drives both modes with the fake client), Graders as pure functions, and the Eval Report as a pure renderer. No `src/` interface change is expected beyond threading today through Run mode if needed.

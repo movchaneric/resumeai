@@ -37,3 +37,4 @@ Every decision record, handoff, review or note belongs to the slice being worked
 | [`07c-review`](./slices/07c-review) | 7c: Review (suggesting mode, top bar, phone focus mode), Word download for a CV that can't fit; slice 7 handoff and retrospective | Done |
 | [`08-accounts`](./slices/08-accounts) | 8: Accounts (Better Auth: email and password, Google), Owned Runs, My Runs (ADR 0009) | Done |
 | [`90-questions`](./slices/90-questions) | Fix for #90: no Questions for skills-list Claims, tenure ranges, Answers re-judged | Done |
+| [`09-evals`](./slices/09-evals) | 9: offline Eval Set, Code Graders, eval script and Eval Report (ADR 0010, #92) | In progress |

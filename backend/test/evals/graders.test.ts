@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Change, Coverage, CoverageVerdict, Question } from "@resume-ai/shared";
 import { claimOnlySkillAndVagueYears as evalCase } from "./cases/01-claim-only-skill-and-vague-years.js";
 import type { TrialOutput } from "./evalCase.js";
+import { EVAL_CASES } from "./cases/index.js";
+import { afterAnswersGrader } from "./graders/afterAnswers.js";
 import { askedQuestionsGrader } from "./graders/askedQuestions.js";
 import { coverageVerdictGrader } from "./graders/coverageVerdict.js";
 import { startMonthQuestionGrader } from "./graders/startMonthQuestion.js";
@@ -76,6 +78,43 @@ describe("gradeStepTrial", () => {
       ["planted-rejected", true],
       ["kept-pass-stage1", true],
     ]);
+  });
+});
+
+describe("afterAnswersGrader", () => {
+  const runCase = EVAL_CASES.find((c) => c.id === "06-start-month-answer-lifts-duration")!;
+  const stored: TrialOutput = {
+    coverage: [cov("req1", "met"), cov("req2", "partially_met"), cov("req3", "unmet")],
+    questions: [],
+    coverageAfterAnswers: [cov("req1", "met"), cov("req2", "met"), cov("req3", "unmet")],
+    scoreBefore: 47.5,
+    scoreAfterAnswers: 75,
+  };
+
+  it("passes when the answered Requirement has the verdict and the Match Score rose", () => {
+    expect(afterAnswersGrader(runCase, stored)).toEqual({ pass: true, critique: "verdicts as expected and the Match Score rose" });
+  });
+  it("fails and names the Requirement, the verdicts and the scores when the verdict is wrong and the score did not rise", () => {
+    const result = afterAnswersGrader(runCase, {
+      ...stored,
+      coverageAfterAnswers: [cov("req1", "met"), cov("req2", "partially_met"), cov("req3", "unmet")],
+      scoreAfterAnswers: 47.5,
+    });
+    expect(result).toEqual({
+      pass: false,
+      critique: "req2: got partially_met after the Answers, allowed met; Match Score did not rise (47.5 before, 47.5 after)",
+    });
+  });
+  it("fails when the verdict is right but the score did not rise", () => {
+    expect(afterAnswersGrader(runCase, { ...stored, scoreAfterAnswers: 40 }).critique).toBe("Match Score did not rise (47.5 before, 40.0 after)");
+  });
+  it("fails when the output has no after-Answers data", () => {
+    const result = afterAnswersGrader(runCase, { coverage: stored.coverage, questions: [] });
+    expect(result.pass).toBe(false);
+    expect(result.critique).toBe("req2: no verdict after the Answers (allowed met); no Match Score before or after the Answers");
+  });
+  it("passes when the case has no after-Answers expectation", () => {
+    expect(afterAnswersGrader(evalCase, { coverage: [], questions: [] }).pass).toBe(true);
   });
 });
 

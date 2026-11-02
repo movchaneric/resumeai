@@ -9,6 +9,7 @@ import { selectQuestions } from "@/tailoring/questions.js";
 import { approxTokens } from "./evalCost.js";
 import type { Change, Coverage } from "@resume-ai/shared";
 import { pinnedToday, type EvalCase, type TrialOutput, type Usage, type ValidatedChanges } from "./evalCase.js";
+import { runRunTrial } from "./runRun.js";
 import { gradeStepTrial, type NamedGraderResult } from "./graders/index.js";
 
 /** Wraps an LlmClient and counts its calls and (approximate) tokens. */
@@ -76,8 +77,7 @@ export async function runStepTrial(judge: LlmClient, evalCase: EvalCase): Promis
 }
 
 export function runTrial(judge: LlmClient, evalCase: EvalCase): Promise<TrialResult> {
-  if (evalCase.mode !== "step") throw new Error(`Run mode is not implemented yet (${evalCase.id})`);
-  return runStepTrial(judge, evalCase);
+  return evalCase.mode === "run" ? runRunTrial(judge, evalCase) : runStepTrial(judge, evalCase);
 }
 
 export const trialPassed = (trial: TrialResult): boolean => trial.error === undefined && trial.graders.every((g) => g.pass);

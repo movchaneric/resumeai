@@ -1,11 +1,11 @@
 // The Eval Case: one made-up scenario with a frozen CV and Job Profile, a pinned today and what a good outcome looks like.
 // Plain TypeScript built from the shared schemas. No model, no database.
-import type { Answer, Change, Coverage, CoverageVerdict, Cv, JobProfile, Question } from "@resume-ai/shared";
+import type { Answer, Change, Coverage, CoverageVerdict, Cv, ExitReason, JobProfile, Question } from "@resume-ai/shared";
 
 /** `regression` cases must keep passing; `capability` cases may fail today. `holdout` cases are kept out of prompt tuning. */
 export type EvalTag = "regression" | "capability" | "holdout";
 
-/** `step` runs one product step (Coverage, Questions) on the frozen input; `run` drives the whole graph (a later ticket). */
+/** `step` runs one product step (Coverage, Questions) on the frozen input; `run` drives the whole Run graph. */
 export type EvalMode = "step" | "run";
 
 /** What a passing Trial looks like. Every field is optional; a Code Grader checks the ones present. */
@@ -18,6 +18,13 @@ export type EvalExpectations = {
   neverAsk?: string[];
   /** Requirement IDs whose Question must be the start-month Question (a duration against a bare-year start). */
   startMonthQuestionFor?: string[];
+  /** Run mode: what must hold once the scripted Answers have been judged (right after the Answers' re-judge). */
+  afterAnswers?: {
+    /** Per answered Requirement ID, the Coverage verdict, or the set of verdicts that are acceptable. */
+    coverage?: Record<string, CoverageVerdict | CoverageVerdict[]>;
+    /** The Match Score after the Answers is above the one before them. */
+    scoreRises?: boolean;
+  };
   /** Per planted Change ID, the stage that must reject it. Needs `plantedTailor` and `steps: ["planted"]`. */
   plantedRejectedBy?: Record<string, RejectionStageName>;
   /** Every Change the real Tailor keeps must pass the stage-1 rules. Needs `steps: ["tailor"]`. */
@@ -40,7 +47,7 @@ export type EvalCase = {
   today: string;
   cv: Cv;
   jobProfile: JobProfile;
-  /** Scripted Answers to the Questions (used by Run mode, a later ticket). */
+  /** Scripted Answers to the Questions (Run mode; a Question ID is `q1`, `q2`, ... in the order asked). */
   answers?: Answer[];
   /** Planted Tailor outputs for the claim-check and review cases (a later ticket). */
   plantedTailor?: Change[];
@@ -51,8 +58,19 @@ export type EvalCase = {
 
 /** What one Trial of Step mode produced. */
 export type TrialOutput = {
+  /** Step mode: the Coverage of the CV as uploaded. Run mode: the same, taken at the Questions Pause. */
   coverage: Coverage[];
+  /** The Questions asked. */
   questions: Question[];
+  /** Run mode only: the Coverage right after the Answers were judged (the `rejudge_answers` checkpoint). */
+  coverageAfterAnswers?: Coverage[];
+  /** Run mode only: the unrounded Match Score of the CV as uploaded, and right after the Answers were judged. */
+  scoreBefore?: number;
+  scoreAfterAnswers?: number;
+  /** Run mode only: the score at the Review Pause, after any tailoring rounds. For the report; no Grader reads it. */
+  scoreAtReview?: number;
+  /** Run mode only: why the Run left tailoring, as the Review Pause saw it. */
+  exitReason?: ExitReason | null;
   /** Present when the case runs the `tailor` step. */
   tailored?: ValidatedChanges;
   /** Present when the case runs the `planted` step. */

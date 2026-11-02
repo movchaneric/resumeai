@@ -5,5 +5,6 @@ import { nodeShownInUseWithFullMonths } from "./02-node-shown-in-use-with-full-m
 import { ownershipDescribed } from "./03-ownership-described-end-to-end.js";
 import { ownershipNotDescribed } from "./04-ownership-not-described.js";
 import { plantedRestApiClaim } from "./05-planted-rest-api-claim.js";
+import { startMonthAnswerLiftsDuration } from "./06-start-month-answer-lifts-duration.js";
 
-export const EVAL_CASES: EvalCase[] = [claimOnlySkillAndVagueYears, nodeShownInUseWithFullMonths, ownershipDescribed, ownershipNotDescribed, plantedRestApiClaim];
+export const EVAL_CASES: EvalCase[] = [claimOnlySkillAndVagueYears, nodeShownInUseWithFullMonths, ownershipDescribed, ownershipNotDescribed, plantedRestApiClaim, startMonthAnswerLiftsDuration];

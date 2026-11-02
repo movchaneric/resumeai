@@ -50,7 +50,7 @@ async function main(): Promise<number> {
 
   const cases = selectCases(EVAL_CASES, parsed);
   if (cases.length === 0) {
-    console.error("No Step-mode case matches --tag and --case.");
+    console.error("No case matches --tag and --case.");
     return 1;
   }
 

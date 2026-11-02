@@ -1,6 +1,7 @@
 // Calls, tokens and cost for an Eval run: the estimate before any model call and the totals after. Pure.
 // Tokens are approximate: the LlmClient reports no usage, so a text counts as one token per 4 characters.
 import { COVERAGE_VOTES, COVERAGE_SYSTEM_PROMPT } from "@/scoring/assessCoverage.js";
+import { MAX_ROUNDS } from "@/scoring/exitRouter.js";
 import { renderCv, renderRequirements } from "@/prompts/renderCv.js";
 import { CLAIM_CHECK_SYSTEM_PROMPT } from "@/tailoring/claimCheck.js";
 import { TAILOR_SYSTEM_PROMPT } from "@/tailoring/tailorCv.js";
@@ -75,10 +76,33 @@ function claimCheckEstimate(changes: number, cv: string): Usage {
   return { calls: 1, inputTokens: input, outputTokens: changes * CLAIM_OUTPUT_TOKENS_PER_CHANGE };
 }
 
+/**
+ * An upper bound for one Trial of Run mode (CV extraction is stubbed, retries are not counted). Coverage calls: the first
+ * judgement, the Answers' re-judge, one re-judge per round, the condense re-judge and the final re-judge, each `COVERAGE_VOTES`.
+ * Other calls: per round one Tailor and one claim check, and Condensing at most one reword and two drops. The Run graph's
+ * limits (`MAX_ROUNDS`, two drop passes) set the counts. Non-Coverage prompts count as twice a Coverage prompt, 400 output tokens each.
+ */
+const DROP_PASSES = 2;
+const OUTPUT_TOKENS_PER_WRITE_CALL = 400;
+
+export function estimateRunTrial(evalCase: EvalCase): Usage {
+  const step = estimateStepTrial(evalCase);
+  const coveragePrompt = step.inputTokens / COVERAGE_VOTES;
+  const coverageOut = step.outputTokens / COVERAGE_VOTES;
+  const coverageJudgements = 1 + 1 + MAX_ROUNDS + 1 + 1;
+  const writeCalls = MAX_ROUNDS * 2 + 1 + DROP_PASSES;
+  const coverageCalls = coverageJudgements * COVERAGE_VOTES;
+  return {
+    calls: coverageCalls + writeCalls,
+    inputTokens: Math.ceil(coverageCalls * coveragePrompt + writeCalls * 2 * coveragePrompt),
+    outputTokens: Math.ceil(coverageCalls * coverageOut + writeCalls * OUTPUT_TOKENS_PER_WRITE_CALL),
+  };
+}
+
 export function estimateRun(cases: EvalCase[], trials: number): Usage {
   let total = NO_USAGE;
   for (const c of cases) {
-    const one = estimateStepTrial(c);
+    const one = c.mode === "run" ? estimateRunTrial(c) : estimateStepTrial(c);
     total = addUsage(total, { calls: one.calls * trials, inputTokens: one.inputTokens * trials, outputTokens: one.outputTokens * trials });
   }
   return total;

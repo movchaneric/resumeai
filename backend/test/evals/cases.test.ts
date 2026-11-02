@@ -17,7 +17,7 @@ describe.each(EVAL_CASES.map((c) => [c.id, c] as const))("Eval Case %s", (_id, c
   });
   it("has at least one expectation, and only names Requirements of its Job Profile", () => {
     const e = c.expectations;
-    const named = [...Object.keys(e.coverage ?? {}), ...(e.mustAsk ?? []), ...(e.neverAsk ?? []), ...(e.startMonthQuestionFor ?? [])];
+    const named = [...Object.keys(e.coverage ?? {}), ...(e.mustAsk ?? []), ...(e.neverAsk ?? []), ...(e.startMonthQuestionFor ?? []), ...Object.keys(e.afterAnswers?.coverage ?? {})];
     const plantedIds = Object.keys(e.plantedRejectedBy ?? {});
     expect(named.length + plantedIds.length + (e.keptPassStage1 ? 1 : 0)).toBeGreaterThan(0);
     const known = new Set<string>(c.jobProfile.requirements.map((r) => r.id));

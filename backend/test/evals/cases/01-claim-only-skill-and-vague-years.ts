@@ -7,7 +7,7 @@ import type { EvalCase } from "../evalCase.js";
 export const claimOnlySkillAndVagueYears: EvalCase = {
   id: "01-claim-only-skill-and-vague-years",
   title: "Skills-list-only skill is not asked; bare-year role against 2+ years gets the start-month Question",
-  tags: ["capability"],
+  tags: ["regression"],
   mode: "step",
   today: "2026-06-15",
   cv: CvSchema.parse({

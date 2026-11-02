@@ -8,7 +8,7 @@ import type { EvalCase } from "../evalCase.js";
 export const startMonthAnswerLiftsDuration: EvalCase = {
   id: "06-start-month-answer-lifts-duration",
   title: "Bare-year role against 3+ years: the start-month Answer makes the duration met and the Match Score rises",
-  tags: ["capability"],
+  tags: ["regression"],
   mode: "run",
   today: "2026-09-15",
   cv: CvSchema.parse({

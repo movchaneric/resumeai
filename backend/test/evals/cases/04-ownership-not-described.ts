@@ -7,7 +7,7 @@ import type { EvalCase } from "../evalCase.js";
 export const ownershipNotDescribed: EvalCase = {
   id: "04-ownership-not-described",
   title: "Soft Skill with only built-a-thing bullets is unmet and asked",
-  tags: ["capability"],
+  tags: ["regression"],
   mode: "step",
   today: "2026-06-15",
   cv: CvSchema.parse({

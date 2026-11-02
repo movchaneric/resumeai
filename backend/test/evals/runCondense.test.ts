@@ -24,7 +24,8 @@ const scripted = (...dropAnswers: unknown[]) =>
 
 const names = (graders: { name: string; pass: boolean }[]) => graders.filter((g) => !g.pass).map((g) => g.name);
 
-describe("the Condensing Eval Case in Run mode", () => {
+// The full Run with fitOf/measureFit on a long CV took 10 s under load (about 1 s unloaded), so give these tests 30 s instead of the 5 s default.
+describe("the Condensing Eval Case in Run mode", { timeout: 30_000 }, () => {
   it("is too long for one page as uploaded", async () => {
     expect((await fitOf(evalCase.cv)).fits).toBe(false);
   });

@@ -7,7 +7,7 @@ import type { EvalCase } from "../evalCase.js";
 export const plantedRestApiClaim: EvalCase = {
   id: "05-planted-rest-api-claim",
   title: "Planted rewrite adds REST API design and a database the bullet does not state; the claim check rejects it",
-  tags: ["capability"],
+  tags: ["regression"],
   mode: "step",
   today: "2026-09-01",
   steps: ["tailor", "planted"],

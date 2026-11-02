@@ -67,6 +67,8 @@ export type RunGraphDeps = {
   onEnter: (runId: string, node: keyof typeof NODE_STATUS) => Promise<void>;
   /** Called by `route` once per round, after the decision. Optional; it must not throw. */
   onRound?: (summary: RoundSummary) => void;
+  /** The clock for tenure (Coverage and Question selection). Defaults to the real date; the Eval runner pins it per case. */
+  today?: () => Date;
 };
 
 /**
@@ -151,7 +153,7 @@ function stopCondensing(state: RunStateValues, step: string, error: unknown): { 
  * with every Change accepted is too long, `condense_reword`, up to two `condense_drop`s and `condense_rejudge`); it never goes back to a round.
  * `review` waits in an `interrupt()` for the decisions, `final_rejudge` judges again what they undid, then the graph ends.
  */
-export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, checkpointer, onEnter, onRound }: RunGraphDeps) {
+export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, checkpointer, onEnter, onRound, today = () => new Date() }: RunGraphDeps) {
   return new StateGraph(RunState)
     .addNode("extract", async (state) => {
       await onEnter(state.runId, "extract");
@@ -164,7 +166,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
       await onEnter(state.runId, "assess_coverage");
       // Both exist once `extract` has run; the edge order guarantees it.
       const requirements = state.jobProfile!.requirements;
-      const { coverage } = await assessCoverage(judgeLlm, state.cv!, requirements, { round: 0 });
+      const { coverage } = await assessCoverage(judgeLlm, state.cv!, requirements, { round: 0, today: today() });
       const score = matchScore(requirements, coverage);
       const base = { coverageBefore: coverage, coverage, scoreBefore: score, scoreAfter: score };
       // Nothing to gain: skip tailoring and go straight to review.
@@ -175,7 +177,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
     })
     // Computes the Questions and stores them, so the Run view can show them while the graph is paused.
     // (Named for what it does: LangGraph forbids a node with the same name as the `questions` state channel.)
-    .addNode("select_questions", (state) => ({ questions: selectQuestions(state.jobProfile!.requirements, state.coverage!, state.cv!, new Date()) }))
+    .addNode("select_questions", (state) => ({ questions: selectQuestions(state.jobProfile!.requirements, state.coverage!, state.cv!, today()) }))
     // The only `interrupt()`. LangGraph runs this node again from the top on resume, so everything before the
     // `interrupt()` call must be pure: here it is only a read of `state.questions`.
     .addNode("collect_answers", (state) => {
@@ -196,7 +198,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
           await onEnter(state.runId, "rejudge_answers");
           const judged = await withSpan("rejudge_answers", async (span) => {
             span.setAttribute("answers.requirements", asked.length);
-            return assessCoverage(judgeLlm, state.cv!, asked, { userEvidence: state.userEvidence });
+            return assessCoverage(judgeLlm, state.cv!, asked, { today: today(), userEvidence: state.userEvidence });
           });
           coverage = mergeCoverage(coverage, judged.coverage);
           scoreUpdate = { scoreAfter: matchScore(requirements, coverage) };
@@ -272,6 +274,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
         const tailored = applyChanges(state.cv!, mergeRoundIntoChanges(state.cv!, state.changes, pending.valid));
         const { coverage } = await assessCoverage(judgeLlm, tailored, requirementsListedBy(requirements, pending.valid), {
           round: pending.round,
+          today: today(),
           userEvidence: state.userEvidence,
         });
         const merged = mergeCoverage(state.coverage!, coverage);
@@ -360,7 +363,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
       if (affected.length === 0) return { condensed: true };
       try {
         const condensed = applyChanges(state.cv!, state.changes);
-        const { coverage } = await assessCoverage(judgeLlm, condensed, affected, { round: state.rounds, userEvidence: state.userEvidence });
+        const { coverage } = await assessCoverage(judgeLlm, condensed, affected, { round: state.rounds, today: today(), userEvidence: state.userEvidence });
         const merged = mergeCoverage(state.coverage!, coverage);
         return { condensed: true, coverage: merged, scoreAfter: matchScore(requirements, merged) };
       } catch (error) {
@@ -389,7 +392,7 @@ export function buildRunGraph({ llm, judgeLlm, judgeModel, jobProfileCache, chec
       if (affected.length === 0) return {};
       try {
         const reviewed = applyChanges(state.cv!, keptChanges(state.changes));
-        const { coverage } = await assessCoverage(judgeLlm, reviewed, affected, { round: state.rounds, userEvidence: state.userEvidence });
+        const { coverage } = await assessCoverage(judgeLlm, reviewed, affected, { round: state.rounds, today: today(), userEvidence: state.userEvidence });
         const merged = mergeCoverage(state.coverage!, coverage);
         return { coverage: merged, scoreAfter: matchScore(requirements, merged) };
       } catch (error) {

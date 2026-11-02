@@ -55,6 +55,7 @@ export class LangGraphRunner implements GraphRunner {
       jobProfileCache: JobProfileCache;
       checkpointer: BaseCheckpointSaver;
       onRound?: (summary: RoundSummary) => void;
+      today?: () => Date;
     },
     private readonly statuses: StatusWriter,
     private readonly events: Pick<RunEvents, "publish">,

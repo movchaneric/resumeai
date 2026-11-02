@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { claimOnlySkillAndVagueYears as evalCase } from "./cases/01-claim-only-skill-and-vague-years.js";
-import { renderEvalReport, type CaseResult } from "./evalReport.js";
+import { exitCodeOf, renderEvalReport, type CaseResult } from "./evalReport.js";
 import type { TrialResult } from "./runStep.js";
 
 const usage = { calls: 3, inputTokens: 4000, outputTokens: 900 };
@@ -67,5 +67,16 @@ describe("renderEvalReport", () => {
       actual: usage,
     });
     for (const phrase of phrases) expect(real).not.toContain(phrase);
+  });
+});
+
+describe("exitCodeOf", () => {
+  it("is 2 when a Regression Case has a failing Trial", () => {
+    expect(exitCodeOf([regression])).toBe(2);
+    expect(exitCodeOf([{ ...regression, trials: [ok, errored] }])).toBe(2);
+  });
+  it("is 0 when Regression Cases pass, whatever Capability Cases do", () => {
+    expect(exitCodeOf([{ ...regression, trials: [ok, ok] }, capability])).toBe(0);
+    expect(exitCodeOf([])).toBe(0);
   });
 });

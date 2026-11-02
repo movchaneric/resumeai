@@ -2,14 +2,14 @@
 
 Made-up Eval Cases that check the product's judgement steps against a real Judge model. See ADR 0010 and `docs/slices/09-evals/`.
 
-Run: `pnpm --filter backend eval` (flags: `--tag`, `--case`, `--trials`, `--max-cost`, `--max-calls`, `--parallel`, `--out`, `--help`). It prints the estimate first and refuses to start above a cap. It needs no database. CI never calls a model: it only checks that each case parses and that the graders and report work on stored output.
+Run: `pnpm --filter backend eval` (flags: `--tag`, `--case`, `--trials`, `--max-cost`, `--max-calls`, `--parallel`, `--out`, `--help`). It prints the estimate first and refuses to start above a cap. It needs no database. Exit codes: 0 when no Regression Case has a failing Trial, 2 when one does (the report is printed and written first), 1 for bad arguments, a cap refusal or an unexpected error. CI never calls a model: it only checks that each case parses and that the graders and report work on stored output.
 
 ## Add a case
 
 1. Copy `cases/01-claim-only-skill-and-vague-years.ts` to `cases/NN-<slug>.ts` (next number, kebab-case slug). The `id` equals the file name.
 2. Invent everything: person, company, wording. Never copy text from a real CV or job post.
 3. Fill in the `EvalCase` (see `evalCase.ts`):
-   - `tags`: exactly one of `regression` (must keep passing) or `capability` (may fail today); add `holdout` to keep it out of prompt tuning.
+   - `tags`: a new case starts as `capability` (may fail today). It moves to `regression` (must keep passing) once it passes all Trials of a real `eval` run; ticket #98 sets that. `holdout` may be added on top to keep it out of prompt tuning.
    - `mode`: `step` for now (Coverage and Question selection on the frozen input). `run` is not implemented yet.
    - `today`: a pinned `YYYY-MM-DD`. Tenure arithmetic uses it, so the case never drifts.
    - `cv`: parse with `CvSchema.parse`, IDs written out (`exp1`, `exp1.b1`, `skill1`). `jobProfile`: parse with `JobProfileSchema.parse`, Requirement IDs `req1`, `req2`.

@@ -36,7 +36,8 @@ describe("capRefusal", () => {
 describe("selectCases", () => {
   it("filters by tag and id and leaves out Run-mode cases", () => {
     expect(selectCases(EVAL_CASES, {}).length).toBe(EVAL_CASES.length);
-    expect(selectCases(EVAL_CASES, { tag: "capability" })).toEqual([]);
+    expect(selectCases(EVAL_CASES, { tag: "regression" })).toEqual([]);
+    expect(selectCases(EVAL_CASES, { tag: "capability" })).toHaveLength(EVAL_CASES.length);
     expect(selectCases(EVAL_CASES, { caseId: EVAL_CASES[0]!.id })).toHaveLength(1);
     expect(selectCases([{ id: "a", tags: ["regression"], mode: "run" }], {})).toEqual([]);
   });

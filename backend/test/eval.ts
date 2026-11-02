@@ -14,7 +14,7 @@ import { mapPool } from "./stabilityReport.js";
 import { EVAL_CASES } from "./evals/cases/index.js";
 import { capRefusal, EVAL_DEFAULTS, parseEvalArgs, selectCases } from "./evals/evalArgs.js";
 import { addUsage, costUsd, estimateRun, NO_USAGE } from "./evals/evalCost.js";
-import { renderEvalReport, type CaseResult } from "./evals/evalReport.js";
+import { exitCodeOf, renderEvalReport, type CaseResult } from "./evals/evalReport.js";
 import { runTrial } from "./evals/runStep.js";
 
 const USAGE = `Usage: pnpm --filter backend eval [--tag regression|capability] [--case <id>] [--trials N] [--max-cost <usd>] [--max-calls N] [--parallel K] [--out <file>]
@@ -28,6 +28,8 @@ const USAGE = `Usage: pnpm --filter backend eval [--tag regression|capability] [
   --out <file>       also write the markdown report to this file
   --help             show this text
 
+Exit codes: 0 when no Regression Case has a failing Trial, 2 when one does (the report is printed first),
+1 for bad arguments, a cap refusal or an unexpected error.
 Reads backend/.env. The Judge is LLM_JUDGE_MODEL (or LLM_MODEL). Needs no database.
 The estimate is printed to stderr before any model call. The report holds case IDs, titles, Requirement IDs,
 verdicts and critiques only, never CV text.`;
@@ -92,7 +94,7 @@ async function main(): Promise<number> {
         writeFileSync(resolve(base, out), report + "\n");
         console.error(`report written to ${resolve(base, out)}`);
       }
-      return 0;
+      return exitCodeOf(caseResults);
     });
   } catch (error) {
     console.error(`Unexpected ${error instanceof Error ? error.name : "Error"}`);

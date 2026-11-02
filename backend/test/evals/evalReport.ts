@@ -61,3 +61,8 @@ export function renderEvalReport(input: EvalReportInput): string {
   if (priceOf(judgeModel) === undefined) out.push(`- Note: no known price for ${judgeModel}, so its cost counts as $0.`);
   return out.join("\n").replace(/\n+$/, "");
 }
+
+/** 2 when any Regression Case has a failing Trial (an error counts as failing), else 0. The script uses 1 for its own failures. */
+export function exitCodeOf(cases: CaseResult[]): 0 | 2 {
+  return cases.some((c) => c.tags.includes("regression") && c.trials.some((t) => !trialPassed(t))) ? 2 : 0;
+}

@@ -18,7 +18,7 @@ export type EvalExpectations = {
   neverAsk?: string[];
   /** Requirement IDs whose Question must be the start-month Question (a duration against a bare-year start). */
   startMonthQuestionFor?: string[];
-  /** Run mode: what must hold once the scripted Answers have been judged (at the Review Pause, before the user's decisions). */
+  /** Run mode: what must hold once the scripted Answers have been judged (right after the Answers' re-judge). */
   afterAnswers?: {
     /** Per answered Requirement ID, the Coverage verdict, or the set of verdicts that are acceptable. */
     coverage?: Record<string, CoverageVerdict | CoverageVerdict[]>;
@@ -50,11 +50,13 @@ export type TrialOutput = {
   coverage: Coverage[];
   /** The Questions asked. */
   questions: Question[];
-  /** Run mode only: the Coverage at the Review Pause, after the Answers were judged (and any tailoring rounds). */
+  /** Run mode only: the Coverage right after the Answers were judged (the `rejudge_answers` checkpoint). */
   coverageAfterAnswers?: Coverage[];
-  /** Run mode only: the unrounded Match Score of the CV as uploaded, and at the Review Pause. */
+  /** Run mode only: the unrounded Match Score of the CV as uploaded, and right after the Answers were judged. */
   scoreBefore?: number;
   scoreAfterAnswers?: number;
+  /** Run mode only: the score at the Review Pause, after any tailoring rounds. For the report; no Grader reads it. */
+  scoreAtReview?: number;
   /** Run mode only: why the Run left tailoring, as the Review Pause saw it. */
   exitReason?: ExitReason | null;
 };

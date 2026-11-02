@@ -53,6 +53,34 @@ describe("runTrial on a Run-mode case", () => {
     expect(failing[0]!.critique).toMatch(/^req2: got partially_met after the Answers, allowed met; Match Score did not rise \(/);
   });
 
+  it("reads the state right after the Answers' re-judge, so a tailoring round that raises the score cannot hide a failed Answer", async () => {
+    const report = {
+      op: "add",
+      targetItemId: null,
+      parentId: "exp1",
+      text: "Wrote the monthly report from SQL queries",
+      orderedItemIds: null,
+      evidenceIds: ["exp1.b1"],
+      requirementIds: ["req3"],
+      rationale: "The bullet shows it.",
+    };
+    const judge = new FakeLlmClient()
+      .enqueueVoted("assess_coverage", firstCoverage, { verdicts: [verdict("req2", "partially_met", ["ue1"])] })
+      .enqueue("tailor", { changes: [report] }, emptyRound, emptyRound)
+      .enqueue("claim_check", { verdicts: [{ id: "r1.c1", reason: "shown by the bullet", verdict: "supported" }] })
+      .enqueueVoted("assess_coverage", { verdicts: [verdict("req3", "met", ["exp1.b1"])] });
+    const trial = await runTrial(judge, evalCase);
+    expect(trial.error).toBeUndefined();
+    const output = trial.output!;
+    // The tailoring round lifted the score by meeting req3, but the Answer left req2 partially met.
+    expect(output.scoreAtReview!).toBeGreaterThan(output.scoreBefore!);
+    expect(output.scoreAfterAnswers).toBe(output.scoreBefore);
+    expect(output.coverageAfterAnswers!.map((c) => c.verdict)).toEqual(["met", "partially_met", "unmet"]);
+    const failing = trial.graders.filter((g) => !g.pass);
+    expect(failing.map((g) => g.name)).toEqual(["after-answers"]);
+    expect(failing[0]!.critique).toMatch(/^req2: got partially_met after the Answers, allowed met; Match Score did not rise \(/);
+  });
+
   it("records the error class name when the Judge cannot finish", async () => {
     const trial = await runTrial(new FakeLlmClient().enqueue("assess_coverage", new Error("boom with CV text")), evalCase);
     expect(trial.error).toBe("Error");

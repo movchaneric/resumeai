@@ -5,9 +5,12 @@
 //    so the real `extractCv` (verbatim check, ID assignment) still runs;
 //  - the clock is the case's pinned today, so tenure is the same in every Coverage call and in Question selection;
 //  - the checkpointer is in memory, so no database is needed.
+// "After the Answers" is read from the in-memory checkpoint history, right after `rejudge_answers`.
 // The scripted Answers resume the Questions Pause; every Change is accepted at the Review Pause.
 import { randomUUID } from "node:crypto";
 import type { JobProfile, RunId } from "@resume-ai/shared";
+import type { BaseCheckpointSaver } from "@langchain/langgraph";
+import type { Coverage } from "@resume-ai/shared";
 import { createMemoryCheckpointer } from "@/graph/memoryCheckpointer.js";
 import type { JobProfileCache } from "@/graph/jobProfileCache.js";
 import { LangGraphRunner } from "@/graph/runner.js";
@@ -22,17 +25,33 @@ export function frozenJobProfileCache(profile: JobProfile): JobProfileCache {
   return { get: async () => profile, put: async () => undefined };
 }
 
+/**
+ * The Coverage and Match Score the Run held right after the `rejudge_answers` node. `list` goes newest first and a checkpoint's
+ * `versions_seen` names every node that has run by then, so the oldest checkpoint that names `rejudge_answers` is the one that node
+ * wrote; later rounds cannot move what it holds. Null when the node never ran (no Question was answered).
+ */
+export async function afterAnswersState(checkpointer: BaseCheckpointSaver, runId: RunId): Promise<{ coverage: Coverage[]; score: number | null } | null> {
+  let found: { coverage: Coverage[]; score: number | null } | null = null;
+  for await (const tuple of checkpointer.list({ configurable: { thread_id: runId } })) {
+    if (!Object.hasOwn(tuple.checkpoint.versions_seen, "rejudge_answers")) continue;
+    const values = tuple.checkpoint.channel_values as { coverage?: Coverage[] | null; scoreAfter?: number | null };
+    found = { coverage: values.coverage ?? [], score: values.scoreAfter ?? null };
+  }
+  return found;
+}
+
 export async function runRunTrial(judge: LlmClient, evalCase: EvalCase): Promise<TrialResult> {
   const counted = countingLlm(judge);
   try {
     const today = pinnedToday(evalCase);
+    const checkpointer = createMemoryCheckpointer();
     const runner = new LangGraphRunner(
       {
         llm: stubExtractionLlm(evalCase.cv),
         judgeLlm: counted.llm,
         judgeModel: "eval-judge",
         jobProfileCache: frozenJobProfileCache(evalCase.jobProfile),
-        checkpointer: createMemoryCheckpointer(),
+        checkpointer,
         today: () => today,
       },
       { setStatus: async () => undefined },
@@ -44,12 +63,15 @@ export async function runRunTrial(judge: LlmClient, evalCase: EvalCase): Promise
     const atReview = paused.position === "answers" ? await runner.answer(runId, evalCase.answers ?? []) : paused;
     if (atReview.position !== "review") throw new Error(`The Run did not reach Review (${atReview.position ?? "still running"})`);
     await runner.review(runId, atReview.changes.map((c) => ({ changeId: c.id, decision: "accept" as const })), []);
+    // "After the Answers" is the checkpoint of `rejudge_answers`, not Review: tailoring rounds can move the score too.
+    const answered = await afterAnswersState(checkpointer, runId);
     const output: TrialOutput = {
       coverage: paused.coverageBefore ?? [],
       questions: paused.questions,
-      coverageAfterAnswers: atReview.coverage ?? [],
+      coverageAfterAnswers: answered?.coverage ?? atReview.coverage ?? [],
       ...(paused.scoreBefore !== null ? { scoreBefore: paused.scoreBefore } : {}),
-      ...(atReview.scoreAfter !== null ? { scoreAfterAnswers: atReview.scoreAfter } : {}),
+      ...((answered ? answered.score : atReview.scoreAfter) !== null ? { scoreAfterAnswers: (answered ? answered.score : atReview.scoreAfter)! } : {}),
+      ...(atReview.scoreAfter !== null ? { scoreAtReview: atReview.scoreAfter } : {}),
       exitReason: atReview.exitReason,
     };
     return { output, graders: gradeRunTrial(evalCase, output), usage: counted.usage() };

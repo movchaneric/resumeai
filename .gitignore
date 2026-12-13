@@ -9,3 +9,8 @@ local-cvs/
 backend/logs/
 .DS_Store
 backend/src/generated/
+
+# software factory (local Job state and worktrees)
+/.factory/jobs/
+/.factory/worktrees/
+/.factory/trial-gate.*

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type pg from "pg";
 import type { RunId } from "@resume-ai/shared";
 import { createPostgresCheckpointer } from "@/graph/checkpointer.js";
 import { parseCv } from "@/parsing/parseCv.js";
@@ -91,5 +92,19 @@ describe("Postgres checkpointer", () => {
     expect(resumed.userEvidence).toEqual([{ id: "ue1", questionId: "q1", requirementId: "req2", text: "Ran clusters at Acme." }]);
     expect(resumed.exitReason).toBe("ceiling");
     expect(statuses).toEqual(["extracting", "awaiting_answers", "tailoring", "awaiting_review"]);
+  });
+
+  // GET /health can only report a database that went away if the server outlives it.
+  it("logs, and does not throw, when the database drops an idle connection", async () => {
+    const dropped = createPostgresCheckpointer(url);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("terminating connection due to administrator command");
+
+    // The pool is private to PostgresSaver; an "error" event with no listener would throw here.
+    (dropped as unknown as { pool: pg.Pool }).pool.emit("error", error);
+
+    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    log.mockRestore();
+    await dropped.end();
   });
 });

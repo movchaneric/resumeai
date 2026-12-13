@@ -8,6 +8,7 @@ import { createPostgresCheckpointer } from "@/graph/checkpointer.js";
 import { LangGraphRunner } from "@/graph/runner.js";
 import { LangChainLlmClient } from "@/llm/langChainLlmClient.js";
 import { CheckpointStore } from "@/stores/checkpoints.js";
+import { HealthStore } from "@/stores/health.js";
 import { JobProfileStore } from "@/stores/jobProfiles.js";
 import { RunsService } from "@/services/runs.js";
 import { SweepService } from "@/services/sweep.js";
@@ -39,7 +40,7 @@ const streams = new OpenStreams();
 const sweep = new SweepService({ store, jobProfiles: jobProfileCache, checkpoints: new CheckpointStore(prisma), purgeExpiredRun: (id, status) => runsService.purgeExpiredRun(id, status) });
 const sweeper = createSweepScheduler(() => sweep.sweep(), config.sweepIntervalMs);
 const auth = createAuth({ prisma, config, emailSender: new LogEmailSender() });
-const app = createApp(runsDeps, runsService, streams, auth);
+const app = createApp(runsDeps, runsService, streams, auth, new HealthStore(prisma));
 
 const server = app.listen(config.port, () => {
   console.log(`backend listening on :${config.port} (${describeLlmSettings(config.llm)}, google=${config.auth.google ? "on" : "off"})`);

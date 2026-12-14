@@ -2,13 +2,15 @@
 # Drafted by /software-factory:factory init, proven by a trial Gate, committed by a human.
 
 base_branch = "master"
-runner = "worktree"
 
 # From ci.yml: install, then build shared (backend and frontend import its dist).
 install = "pnpm install --frozen-lockfile && pnpm --filter @resume-ai/shared build"
 
 # From ci.yml, same order.
 test = "pnpm typecheck && pnpm --filter @resume-ai/shared test && pnpm --filter backend test && pnpm --filter frontend test"
+
+# The Step Image for the docker Runner: Node 24 (as in ci.yml) with pnpm.
+image = "node"
 
 ci = "github-actions"
 
@@ -28,3 +30,11 @@ env = { POSTGRES_USER = "resume", POSTGRES_PASSWORD = "resume" }
 
 [models]
 # build = "opus"
+
+# The frontend tests ran out of memory at the default 3Gi. Postgres shares a quarter of this.
+[resources.gate]
+max_memory = "6Gi"
+
+# The builder runs the same tests while it works.
+[resources.build]
+max_memory = "6Gi"

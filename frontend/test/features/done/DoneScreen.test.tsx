@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RUN_ID, runView } from "../../fixtures/runViews";
+import { RUN_ID, req, runView } from "../../fixtures/runViews";
 import { expectNoSeriousViolations } from "../../helpers/axe";
 import { renderApp, serveRun } from "../../helpers/render";
 import { server } from "../../helpers/server";
@@ -171,5 +171,140 @@ describe("Done screen", () => {
     await user.click(screen.getByRole("button", { name: "Delete Run" }));
     expect(await screen.findByRole("heading", { name: "Tailor your CV to the job you want" })).toBeInTheDocument();
     expect(deleted).toBe(1);
+  });
+
+  describe("Requirements", () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => req(`m${i}`, "unmet"));
+    const mixed = [
+      req("a", "met"),
+      req("b", "partially_met"),
+      req("c", "unmet", { confirmedGap: true }),
+      req("d", "unmet"),
+      req("n1", "unmet", { importance: "nice_to_have" }),
+    ];
+
+    it("shows a plain card of must-have gaps, unmet first, with the Confirmed Gap chip", async () => {
+      serveRun(RUN_ID, runView("completed", { requirements: mixed }));
+      const { container } = renderApp(PATH);
+      const heading = await screen.findByRole("heading", { name: "3 must-haves not fully met" });
+      const card = heading.parentElement!;
+      expect(card).toHaveClass("bg-surface", "ring-1", "ring-line");
+      const lines = within(card).getAllByRole("listitem");
+      expect(lines.map((l) => l.textContent)).toEqual([
+        expect.stringContaining("Requirement c"),
+        expect.stringContaining("Requirement d"),
+        expect.stringContaining("Requirement b"),
+      ]);
+      expect(within(lines[0]!).getByText("unmet")).toBeInTheDocument();
+      expect(within(lines[0]!).getByText("Confirmed Gap")).toBeInTheDocument();
+      expect(within(lines[2]!).getByText("partially met")).toBeInTheDocument();
+      expect(within(card).queryByText(/and \d+ more/)).not.toBeInTheDocument();
+      expect(screen.getByText("1/4")).toBeInTheDocument();
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      await expectNoSeriousViolations(container);
+    });
+
+    it("uses the singular heading for one gap", async () => {
+      serveRun(RUN_ID, runView("completed", { requirements: [req("a", "unmet")] }));
+      renderApp(PATH);
+      expect(await screen.findByRole("heading", { name: "1 must-have not fully met" })).toBeInTheDocument();
+    });
+
+    it("shows five gaps with no 'and N more', and five of ten with 'and 5 more'", async () => {
+      serveRun(RUN_ID, runView("completed", { requirements: many(5) }));
+      const first = renderApp(PATH);
+      await screen.findByRole("heading", { name: "5 must-haves not fully met" });
+      expect(screen.queryByRole("button", { name: /and \d+ more/ })).not.toBeInTheDocument();
+      first.unmount();
+      serveRun(RUN_ID, runView("completed", { requirements: many(10) }));
+      renderApp(PATH);
+      const heading = await screen.findByRole("heading", { name: "10 must-haves not fully met" });
+      expect(within(heading.parentElement!).getAllByRole("listitem")).toHaveLength(5);
+      expect(screen.getByRole("button", { name: "and 5 more" })).toBeInTheDocument();
+    });
+
+    it.each([
+      [[req("a", "met")], "Your CV meets every Requirement."],
+      [[req("a", "met"), req("n", "unmet", { importance: "nice_to_have" }), req("o", "partially_met", { importance: "nice_to_have" })], "All must-haves met. 2 nice-to-haves are not fully met."],
+      [[req("n", "unmet", { importance: "nice_to_have" })], "1 nice-to-have is not fully met."],
+    ])("replaces the card with one line when no must-have is unmet", async (requirements, line) => {
+      serveRun(RUN_ID, runView("completed", { requirements }));
+      const { container } = renderApp(PATH);
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      expect(screen.queryByText(/not fully met$/, { selector: "h2" })).not.toBeInTheDocument();
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      await expectNoSeriousViolations(container);
+    });
+
+    it("toggles the list from the first link, closed to start, with aria wiring", async () => {
+      const user = userEvent.setup();
+      serveRun(RUN_ID, runView("completed", { requirements: mixed }));
+      const { container } = renderApp(PATH);
+      const toggle = await screen.findByRole("button", { name: "See all Requirements" });
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.indexOf(toggle)).toBeLessThan(buttons.indexOf(screen.getByRole("button", { name: "See what changed" })));
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("heading", { name: "Requirements" })).not.toBeInTheDocument();
+      await user.click(toggle);
+      expect(toggle).toHaveTextContent("Hide Requirements");
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      const heading = screen.getByRole("heading", { name: "Requirements" });
+      expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toContainElement(heading);
+      const groups = within(document.getElementById("all-requirements")!).getAllByRole("region");
+      expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Must-have", "Nice-to-have"]);
+      const rows = within(groups[0]!).getAllByRole("listitem");
+      expect(rows.map((r) => r.querySelector("p")!.textContent)).toEqual(["Requirement c", "Requirement d", "Requirement b", "Requirement a"]);
+      expect(within(rows[0]!).getByText("Confirmed Gap")).toBeInTheDocument();
+      expect(within(rows[0]!).getByRole("button", { name: "Why this verdict" })).toHaveAttribute("aria-expanded", "false");
+      await user.click(within(rows[0]!).getByRole("button", { name: "Why this verdict" }));
+      expect(within(rows[0]!).getByText("Reason c.")).toBeInTheDocument();
+      await expectNoSeriousViolations(container);
+      await user.click(toggle);
+      expect(screen.queryByRole("heading", { name: "Requirements" })).not.toBeInTheDocument();
+    });
+
+    it("shows Evidence texts from the CV and the user's Answer, skips unknown IDs, and hides an empty 'Why'", async () => {
+      const user = userEvent.setup();
+      const rich = req("r", "met", { after: { verdict: "met", evidenceIds: ["b1", "ue1", "nope"], reason: "Because." } });
+      const bare = req("s", "unmet", { after: { verdict: "unmet", evidenceIds: ["nope"], reason: "" } });
+      serveRun(RUN_ID, runView("completed", { requirements: [rich, bare], userEvidence: [{ id: "ue1", questionId: "q1", requirementId: "r", text: "I led the Go migration." }] }));
+      renderApp(PATH);
+      await user.click(await screen.findByRole("button", { name: "See all Requirements" }));
+      const rows = screen.getAllByRole("listitem").filter((li) => li.querySelector("p")?.textContent?.startsWith("Requirement"));
+      const richRow = rows.find((r) => r.textContent?.includes("Requirement r"))!;
+      const bareRow = rows.find((r) => r.textContent?.includes("Requirement s"))!;
+      expect(within(bareRow).queryByRole("button", { name: "Why this verdict" })).not.toBeInTheDocument();
+      await user.click(within(richRow).getByRole("button", { name: "Why this verdict" }));
+      expect(within(richRow).getByText(/Built an internal tool\./)).toBeInTheDocument();
+      expect(within(richRow).getByText(/I led the Go migration\./)).toBeInTheDocument();
+      expect(within(richRow).getAllByText(/“/)).toHaveLength(2);
+    });
+
+    it("'and N more' opens the list and focuses its heading; when open it only moves focus", async () => {
+      const user = userEvent.setup();
+      serveRun(RUN_ID, runView("completed", { requirements: many(7) }));
+      renderApp(PATH);
+      await user.click(await screen.findByRole("button", { name: "and 2 more" }));
+      const heading = screen.getByRole("heading", { name: "Requirements" });
+      expect(heading).toHaveFocus();
+      screen.getByRole("button", { name: "Hide Requirements" }).focus();
+      await user.click(screen.getByRole("button", { name: "and 2 more" }));
+      expect(screen.getByRole("heading", { name: "Requirements" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Hide Requirements" })).toBeInTheDocument();
+    });
+
+    it("opens Requirements and the CV independently, Requirements above the CV", async () => {
+      const user = userEvent.setup();
+      serveRun(RUN_ID, runView("completed", { requirements: mixed }));
+      renderApp(PATH);
+      await user.click(await screen.findByRole("button", { name: "See what changed" }));
+      await user.click(screen.getByRole("button", { name: "See all Requirements" }));
+      const list = document.getElementById("all-requirements")!;
+      const cv = document.getElementById("what-changed")!;
+      expect(list.compareDocumentPosition(cv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Hide Requirements" }));
+      expect(document.getElementById("what-changed")).toBeInTheDocument();
+      expect(document.getElementById("all-requirements")).toBeNull();
+    });
   });
 });

@@ -172,3 +172,18 @@ export function reviewRunView(overrides: Record<string, unknown> = {}) {
     ...overrides,
   });
 }
+
+type Verdict = "met" | "partially_met" | "unmet";
+
+/** A Requirement summary for the Done tests: `after` verdict, with optional `before`, importance and extras. */
+export function req(id: string, after: Verdict, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    text: `Requirement ${id}`,
+    importance: "must_have",
+    before: "unmet",
+    after: { verdict: after, evidenceIds: [], reason: `Reason ${id}.` },
+    confirmedGap: false,
+    ...extra,
+  };
+}

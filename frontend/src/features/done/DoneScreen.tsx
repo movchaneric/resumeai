@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Check } from "lucide-react";
 import type { RunView } from "@resume-ai/shared";
 import { ApiError } from "@/api";
 import { Button } from "@/ui/Button";
 import { Chip } from "@/ui/Chip";
-import { CvPage } from "@/features/review";
+import { CvPage, RequirementRow, Verdict, evidenceOf, useEvidenceTexts } from "@/features/review";
 import { DeleteRunDialog } from "@/features/run/DeleteRunDialog";
 import { DownloadLink } from "@/features/done/DownloadLink";
-import { doneStats, formatExpiry } from "@/features/done/stats";
+import { GAP_SUMMARY_LIMIT, doneStats, formatExpiry, gapHeading, hiddenGapCount, mustHaveGaps, noGapLine, requirementGroups } from "@/features/done/stats";
 
 type Completed = Extract<RunView, { status: "completed" }>;
 
@@ -30,12 +30,27 @@ function jobLine(job: Completed["job"]): string {
 export function DoneScreen({ run, notice }: { run: Completed; notice: string }) {
   const [deleting, setDeleting] = useState(false);
   const [showChanges, setShowChanges] = useState(false);
+  const [showRequirements, setShowRequirements] = useState(false);
+  const [focusList, setFocusList] = useState(false);
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const [downloadError, setDownloadError] = useState<unknown>(null);
   const before = Math.round(run.score.before);
   const after = Math.round(run.score.after);
   const delta = after - before;
   const stats = doneStats(run);
+  const texts = useEvidenceTexts(run);
+  const gaps = mustHaveGaps(run.requirements);
+  const hidden = hiddenGapCount(gaps.length);
+  const line = noGapLine(run.requirements);
+  const groups = requirementGroups(run.requirements);
   const tooLong = downloadError instanceof ApiError && downloadError.code === "CV_TOO_LONG";
+
+  useEffect(() => {
+    if (focusList && showRequirements) {
+      listHeading.current?.focus();
+      setFocusList(false);
+    }
+  }, [focusList, showRequirements]);
 
   return (
     <section className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-6 px-4 py-10 text-center md:px-6">
@@ -107,7 +122,42 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
         <Tile value={`${stats.mustHavesMet}/${stats.mustHaves}`} label="must-haves met" />
       </dl>
 
+      {gaps.length > 0 ? (
+        <div className="w-full rounded-hero bg-surface p-4 text-left ring-1 ring-line">
+          <h2 className="text-[15px] font-semibold">{gapHeading(gaps.length)}</h2>
+          <ul className="mt-2 flex flex-col gap-2 text-[15px]">
+            {gaps.slice(0, GAP_SUMMARY_LIMIT).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="[overflow-wrap:anywhere]">{r.text}</span>
+                <span className="text-[13px]">
+                  <span className="sr-only">Verdict after tailoring: </span>
+                  <Verdict verdict={r.after.verdict} />
+                </span>
+                {r.confirmedGap && <Chip variant="badge">Confirmed Gap</Chip>}
+              </li>
+            ))}
+          </ul>
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowRequirements(true);
+                setFocusList(true);
+              }}
+              className="mt-2 font-semibold text-accent underline"
+            >
+              and {hidden} more
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-[15px] text-fg-2">{line}</p>
+      )}
+
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+        <button type="button" aria-expanded={showRequirements} aria-controls="all-requirements" onClick={() => setShowRequirements((open) => !open)} className="font-semibold text-accent underline">
+          {showRequirements ? "Hide Requirements" : "See all Requirements"}
+        </button>
         <button type="button" aria-expanded={showChanges} aria-controls="what-changed" onClick={() => setShowChanges((open) => !open)} className="font-semibold text-accent underline">
           {showChanges ? "Hide what changed" : "See what changed"}
         </button>
@@ -118,6 +168,23 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
           Delete this Run now
         </Button>
       </div>
+      {showRequirements && (
+        <div id="all-requirements" className="flex w-full flex-col gap-4 text-left">
+          <h2 ref={listHeading} tabIndex={-1} className="text-xl font-bold tracking-tight outline-none">
+            Requirements
+          </h2>
+          {groups.map(({ label, items }) => (
+            <section key={label} aria-label={label} className="flex flex-col gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">{label}</h3>
+              <ul className="flex flex-col gap-2">
+                {items.map((r) => (
+                  <RequirementRow key={r.id} requirement={r} evidence={evidenceOf(r, texts)} hideEmptyWhy />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
       {showChanges && (
         <div id="what-changed" className="w-full text-left">
           <CvPage cv={run.originalCv} changes={run.changes} readOnly />

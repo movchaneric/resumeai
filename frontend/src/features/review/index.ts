@@ -18,3 +18,5 @@ export { CvPage, type CvPageProps } from "@/features/review/CvPage";
 export { buildCvMarks, type CvMarks, type ItemMark, type ListMarks, type MarkKind } from "@/features/review/cvMarks";
 /** Maps the shared `dropProblem` message (`canDrop(...).reason`) to review.md's words. */
 export { explainDrop, type DropRefusal } from "@/features/review/dropCopy";
+/** One Requirement row (verdicts, chips, "Why this verdict") and the Evidence-text lookup it uses. Shared by the Review checklist and Done. */
+export { RequirementRow, Verdict, useEvidenceTexts, evidenceOf, type RequirementRowProps } from "@/features/review/RequirementRow";

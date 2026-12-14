@@ -6,12 +6,12 @@ import { explainDrop } from "@/features/review";
 import { reviewRunView } from "../../fixtures/runViews";
 
 const run = reviewRunView();
-const drop = (...ids: string[]) => dropProblem(run.originalCv, run.changes, applyDecisions(run.changes, run.changes.map((c) => ({ changeId: c.id, decision: "accept" as const }))), ids as ItemId[]);
+const drop = (...ids: string[]) => dropProblem(run.originalCv, run.changes, applyDecisions(run.changes, run.changes.map((c) => ({ changeId: c.id, decision: "accept" as const }))), ids as ItemId[])?.message ?? null;
 
 describe("explainDrop", () => {
   it.each([
     ["a bullet dropped twice", () => drop("b4", "b4"), "duplicate", "You already dropped this bullet."],
-    ["a bullet the tailor added", () => dropProblem(run.originalCv, run.changes, run.changes, ["exp1.b1" as ItemId]), "added", "Reject its addition to remove it."],
+    ["a bullet the tailor added", () => dropProblem(run.originalCv, run.changes, run.changes, ["exp1.b1" as ItemId])?.message ?? null, "added", "Reject its addition to remove it."],
     ["an Item that is not a bullet", () => drop("s1"), "not_bullet", "Only a bullet under a job, project or education entry can be dropped."],
     ["a bullet an accepted removal already takes out", () => drop("b3"), "removed", "Already removed by an accepted Change."],
     ["a bullet with a kept rewording", () => drop("b1"), "reworded", "Reject its rewording to drop it."],

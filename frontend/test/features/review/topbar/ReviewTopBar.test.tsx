@@ -255,12 +255,22 @@ describe("ReviewTopBar", () => {
     });
 
     it("on 400 INVALID_REVIEW selects the named Change and shows the message", async () => {
-      server.use(http.post(SUBMIT(baseRun), () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: it cannot be revised." }, { status: 400 })));
+      server.use(http.post(SUBMIT(baseRun), () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: it cannot be revised.", changeId: "c5" }, { status: 400 })));
       const { dialog } = await openDialog();
       await userEvent.click(within(dialog).getByRole("button", { name: "Submit Review" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Decision for c5: it cannot be revised.");
       expect(screen.getByTestId("selected")).toHaveTextContent("c5");
       expect(screen.queryByRole("dialog", { name: "Submit your Review?" })).toBeNull();
+    });
+
+    it("on 400 INVALID_REVIEW without a changeId selects no Change but shows the message", async () => {
+      server.use(http.post(SUBMIT(baseRun), () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: it cannot be revised." }, { status: 400 })));
+      const { dialog } = await openDialog();
+      const before = screen.getByTestId("selected").textContent;
+      await userEvent.click(within(dialog).getByRole("button", { name: "Submit Review" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Decision for c5: it cannot be revised.");
+      expect(screen.getByTestId("selected").textContent).toBe(before);
+      expect(screen.getByTestId("selected")).not.toHaveTextContent("c5");
     });
 
     it("on another failure keeps the dialog open with a message", async () => {

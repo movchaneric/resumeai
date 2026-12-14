@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReviewFit, ReviewSubmission } from "@resume-ai/shared";
+import type { ReviewFit } from "@resume-ai/shared";
 import { ApiError, previewReview } from "@/api";
 import { initialReviewState } from "@/features/review/state";
 import { toSubmission } from "@/features/review/rules";
@@ -8,39 +8,18 @@ import type { ReviewRun } from "@/features/review/types";
 export const PREVIEW_DEBOUNCE_MS = 600;
 
 /**
- * Why a preview failed. `invalid`: the server (400 `INVALID_REVIEW`) named a Change or an Item; `unreachable` and
+ * Why a preview failed. `invalid`: the server (400 `INVALID_REVIEW`) named a Change or an Item in its `changeId` / `itemId` fields; `unreachable` and
  * `failed` both read "Couldn't check the fit" with Retry.
  */
 export type FitPreviewError =
   | { kind: "invalid"; message: string; changeId: string | null; itemId: string | null }
   | { kind: "unreachable" | "failed"; message: string };
 
-const TOKEN = /[A-Za-z0-9_](?:[\w.-]*[A-Za-z0-9_])?/g;
+const idOf = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
-/**
- * The Change and Item an `INVALID_REVIEW` message names. The backend sends no `details` for it, only a message such as
- * "Decision for c3: ..." or "Drop b1: reject its Change c2 to drop it.", so the message is read for whole words that are
- * a known Change ID or an ID in the Run's CV (a decision or drop is all the client can send, so the IDs are known).
- */
-export function invalidReviewTarget(message: string, run: Pick<ReviewRun, "changes">, submission: ReviewSubmission): { changeId: string | null; itemId: string | null } {
-  const changeIds = new Set(run.changes.map((c) => c.id as string));
-  const itemIds = new Set<string>(submission.drops);
-  for (const c of run.changes) {
-    if (c.op === "replace" || c.op === "remove") itemIds.add(c.targetItemId);
-    if (c.op === "add" || c.op === "reorder") itemIds.add(c.parentId);
-  }
-  let changeId: string | null = null;
-  let itemId: string | null = null;
-  for (const word of message.match(TOKEN) ?? []) {
-    if (changeId === null && changeIds.has(word)) changeId = word;
-    else if (itemId === null && itemIds.has(word) && !changeIds.has(word)) itemId = word;
-  }
-  return { changeId, itemId };
-}
-
-function toPreviewError(error: unknown, run: ReviewRun, submission: ReviewSubmission): FitPreviewError {
+function toPreviewError(error: unknown): FitPreviewError {
   if (error instanceof ApiError) {
-    if (error.status === 400 && error.code === "INVALID_REVIEW") return { kind: "invalid", message: error.message, ...invalidReviewTarget(error.message, run, submission) };
+    if (error.status === 400 && error.code === "INVALID_REVIEW") return { kind: "invalid", message: error.message, changeId: idOf(error.details.changeId), itemId: idOf(error.details.itemId) };
     return { kind: error.isNetworkError ? "unreachable" : "failed", message: error.message };
   }
   return { kind: "failed", message: "Couldn't check the fit." };
@@ -101,7 +80,7 @@ export function useFitPreview(run: ReviewRun, state: Parameters<typeof toSubmiss
         },
         (failure: unknown) => {
           if (controller.signal.aborted) return;
-          setError(toPreviewError(failure, runRef.current, sent));
+          setError(toPreviewError(failure));
           setChecking(false);
         },
       );

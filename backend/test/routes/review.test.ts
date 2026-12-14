@@ -107,17 +107,25 @@ describe("POST /runs/:id/review", () => {
   it("answers 400 for a decision that fails the schema", async () => {
     await rejectsWith400({ decisions: decisions({ "r1.c1": { decision: "maybe" } }) });
   });
-  it("answers 400 when a Change has no decision", async () => {
-    await rejectsWith400({ decisions: decisions().slice(1) });
+  it("answers 400 when a Change has no decision, naming it", async () => {
+    const res = await rejectsWith400({ decisions: decisions().slice(1) });
+    expect(res.body.changeId).toBe("r1.c1");
+    expect(res.body.message).toBe("No decision for Change r1.c1; decide on every Change.");
+  });
+  it("sends no changeId or itemId for decisions that are not a list", async () => {
+    const res = await rejectsWith400({ decisions: "accept" });
+    expect(res.body).not.toHaveProperty("changeId");
+    expect(res.body).not.toHaveProperty("itemId");
   });
   it("answers 400 for a repeated changeId", async () => {
     await rejectsWith400({ decisions: [...decisions(), { changeId: "r1.c1", decision: "reject" }] });
   });
-  it("answers 400 for an unknown changeId", async () => {
-    await rejectsWith400({ decisions: [...decisions(), { changeId: "r9.c9", decision: "reject" }] });
+  it("answers 400 for an unknown changeId, with no changeId in the body", async () => {
+    const res = await rejectsWith400({ decisions: [...decisions(), { changeId: "r9.c9", decision: "reject" }] });
+    expect(res.body).not.toHaveProperty("changeId");
   });
   it("answers 400 for a revised replace with no text", async () => {
-    await rejectsWith400({ decisions: revise("r1.c1", {}) });
+    expect((await rejectsWith400({ decisions: revise("r1.c1", {}) })).body.changeId).toBe("r1.c1");
   });
   it("answers 400 for a revised add whose text is blank after trimming", async () => {
     await rejectsWith400({ decisions: revise("r1.c2", { after: "   " }) });

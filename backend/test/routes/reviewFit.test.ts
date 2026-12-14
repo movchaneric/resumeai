@@ -145,7 +145,28 @@ describe("drops", () => {
   };
 
   it.each(["/review", "/review/preview"])("answers 400 for an unknown Item (%s)", async (path) => {
-    expect((await rejectsWith400({ ...accepted, drops: ["exp9.b1"] }, path)).body.message).toContain("exp9.b1");
+    const res = await rejectsWith400({ ...accepted, drops: ["exp9.b1"] }, path);
+    expect(res.body.message).toContain("exp9.b1");
+    expect(res.body).not.toHaveProperty("itemId");
+    expect(res.body).not.toHaveProperty("changeId");
+  });
+  it.each(["/review", "/review/preview"])("sends the Item and Change a drop problem names (%s)", async (path) => {
+    const res = await rejectsWith400({ ...accepted, drops: ["exp2.b1"] }, path);
+    expect(res.body).toMatchObject({ itemId: "exp2.b1", changeId: "cd1.c1" });
+    const last = await rejectsWith400({ ...accepted, drops: ["exp1.b1", "exp1.b2", "exp1.b3", "exp1.b4", "exp1.b5"] }, path);
+    expect(last.body.itemId).toMatch(/^exp1\.b/);
+    expect(last.body).not.toHaveProperty("changeId");
+  });
+  it.each(["/review", "/review/preview"])("sends the Change a decision problem names, and none for decisions not a list (%s)", async (path) => {
+    const missing = await rejectsWith400({ decisions: accepted.decisions.slice(1) }, path);
+    expect(missing.body.changeId).toBe(accepted.decisions[0]!.changeId);
+    expect(missing.body.message).toMatch(/^No decision for Change/);
+    const unknown = await rejectsWith400({ decisions: [...accepted.decisions, { changeId: "zz.c9", decision: "reject" }] }, path);
+    expect(unknown.body).not.toHaveProperty("changeId");
+    const notList = await rejectsWith400({ decisions: "x" }, path);
+    expect(notList.body).not.toHaveProperty("changeId");
+    expect(notList.body).not.toHaveProperty("itemId");
+    expect(notList.body.message).toBe("Send `decisions` as a list.");
   });
   it("answers 400 for an Item that is not a bullet", async () => {
     expect((await rejectsWith400({ ...accepted, drops: ["exp1"] })).body.message).toContain("exp1");

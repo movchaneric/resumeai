@@ -25,7 +25,16 @@ describe("dropProblem", () => {
   it("accepts a drop of an original bullet and rejects one that would empty its entry", () => {
     const cv = testCv();
     expect(dropProblem(cv, [], [], ["exp1.b2"] as never)).toBeNull();
-    expect(dropProblem(cv, [], [], ["exp2.b1"] as never)).toMatch(/exp2/);
     expect(dropProblem(cv, [], [], [])).toBeNull();
+    expect(dropProblem(cv, [], [], ["exp2.b1"] as never)).toEqual({ message: "Drop exp2.b1: exp2 would be left with no bullet; keep at least one.", itemId: "exp2.b1" });
+  });
+
+  it("gives the itemId only for an Item of the CV", () => {
+    const cv = testCv();
+    expect(dropProblem(cv, [], [], ["exp1.b2", "exp1.b2"] as never)).toEqual({ message: "Drop exp1.b2 appears more than once.", itemId: "exp1.b2" });
+    expect(dropProblem(cv, [], [], ["exp1"] as never)).toMatchObject({ message: expect.stringMatching(/not a bullet/), itemId: "exp1" });
+    const unknown = dropProblem(cv, [], [], ["zzz9"] as never)!;
+    expect(unknown.message).toMatch(/zzz9/);
+    expect(unknown).not.toHaveProperty("itemId");
   });
 });

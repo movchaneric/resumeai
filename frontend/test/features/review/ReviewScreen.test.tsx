@@ -167,7 +167,7 @@ describe("Review screen: the margin", () => {
   });
 
   it("shows the server's message on the card of a Change it names", async () => {
-    server.use(http.post(PREVIEW, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c1: that text is empty." }, { status: 400 })));
+    server.use(http.post(PREVIEW, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c1: that text is empty.", changeId: "c1" }, { status: 400 })));
     const { user } = setup();
     await user.click(within(card(1)).getByRole("button"));
     await user.click(within(card(1)).getByRole("button", { name: /^Reject/ }));

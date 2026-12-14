@@ -25,7 +25,7 @@ export function decidedChanges(run: Pick<ReviewRun, "changes">, state: Pick<Revi
 
 /** The first thing wrong with the drops for these decisions (the shared rule, as the server applies it), or null. */
 export function dropsProblem(run: ReviewRun, state: Pick<ReviewState, "changeIds" | "decisions" | "drops">, drops: ItemId[]): string | null {
-  return dropProblem(run.originalCv, run.changes, decidedChanges(run, state), drops);
+  return dropProblem(run.originalCv, run.changes, decidedChanges(run, state), drops)?.message ?? null;
 }
 
 export type CanDrop = { ok: true } | { ok: false; reason: string };

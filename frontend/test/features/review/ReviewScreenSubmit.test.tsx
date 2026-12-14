@@ -54,7 +54,7 @@ describe("Review screen: top bar and page together", () => {
   });
 
   it("on INVALID_REVIEW at submit, focuses the named Change's card and shows the message in the alert", async () => {
-    server.use(http.post(SUBMIT, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: it cannot be revised." }, { status: 400 })));
+    server.use(http.post(SUBMIT, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: it cannot be revised.", changeId: "c5" }, { status: 400 })));
     const { user } = setup();
     await submit(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("Decision for c5: it cannot be revised.");

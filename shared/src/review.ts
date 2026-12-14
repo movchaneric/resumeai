@@ -3,7 +3,7 @@ import type { Change, ReviewDecision } from "./change.js";
 import { applyChanges } from "./applyChanges.js";
 import type { ChangeId, ItemId } from "./common.js";
 import type { Cv } from "./cv.js";
-import { allIds, bulletParents, originalBulletIds, textItems } from "./cvItems.js";
+import { LIST_IDS, allIds,bulletParents, originalBulletIds, textItems } from "./cvItems.js";
 
 /** The Change with the user's version in place of the proposal: `revised`, with their `after` or `orderedItemIds`. */
 export function reviseChange(change: Change, decision: ReviewDecision): Change {
@@ -66,6 +66,7 @@ export function dropProblem(original: Cv, changes: Change[], decided: Change[], 
   const originalBullets = originalBulletIds(original);
   const withAdds = originalBulletIds(applyChanges(original, changes));
   const known = new Set<string>([...allIds(original), ...allIds(applyChanges(original, changes))]);
+  for (const listId of LIST_IDS) known.delete(listId);
   const seen = new Set<string>();
   for (const id of drops) {
     const about = known.has(id) ? { itemId: id } : {};

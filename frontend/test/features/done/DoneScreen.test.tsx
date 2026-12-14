@@ -215,7 +215,8 @@ describe("Done screen", () => {
       const chip = within(row).getByText("Confirmed Gap");
       const verdict = within(row).getByText("unmet");
       expect(chip.compareDocumentPosition(verdict) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(screen.getByRole("button", { name: "and 1 more" })).toHaveClass("min-h-11");
+      expect(screen.getByRole("button", { name: "and 1 more" })).toHaveClass("min-h-[44px]");
+      expect(verdict.closest("span.basis-full")).toHaveClass("basis-full", "sm:basis-auto");
     });
 
     it("uses the singular heading for one gap", async () => {

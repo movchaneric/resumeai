@@ -676,7 +676,10 @@ function validateReview(body: unknown, snapshot: RunSnapshot | null): ReviewSubm
   if (!parsedDrops.success) throw invalid("Send `drops` as a list of Item IDs.");
   if (!snapshot?.cv) throw invalid("This Run has nothing to review.");
   const problem = reviewProblem(snapshot.cv, snapshot.changes, decisions, snapshot.userEvidence, parsedDrops.data);
-  if (problem !== null) throw invalid(problem);
+  if (problem !== null) {
+    const { message, ...ids } = problem;
+    throw new ApiError("INVALID_REVIEW", message, { details: ids });
+  }
   return { decisions, drops: parsedDrops.data };
 }
 

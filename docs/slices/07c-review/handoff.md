@@ -52,7 +52,7 @@ Slice 7 is done in three parts. **The product now runs end to end in the browser
    - `scripts/proof-run.sh --resume` takes the answers as a file. The Question IDs change from Run to Run, so check them first.
 
 ## Follow-ups
-1. **`INVALID_REVIEW` has no `details`.** The browser reads the Change or Item ID from the message text (`invalidReviewTarget`), so changing the wording in `backend/src/tailoring/review.ts` would silently break it. The fix is to send `{ changeId?, itemId? }` in `details`.
+1. **(Resolved: `INVALID_REVIEW` now sends `changeId`/`itemId`.) `INVALID_REVIEW` had no `details`.** The browser reads the Change or Item ID from the message text (`invalidReviewTarget`), so changing the wording in `backend/src/tailoring/review.ts` would silently break it. The fix is to send `{ changeId?, itemId? }` in `details`.
 2. **`overByLines` is coarse.** Dropping one 2-line bullet left "8 lines over" unchanged in the API. Entries don't split across pages, so the overflow probably moves in whole blocks. Until that changes, the fit chip can't show progress drop by drop. The 7c proof never reached "Fits" for this reason (see the Proof in `decisions.md`).
 3. **The pre-push hook checks `remote_sha..local_sha`.** A remote branch created at an old master pulls master's merge commits into the range, and their messages contain the owner's handle, which is a private name. Fix it by also excluding `origin/master` in `.husky/pre-push`. Until then, push slice branches for the first time only when the work is ready.
 4. **Rebuild shared on checkout.** `post-checkout` runs `prisma generate` but doesn't build shared, which caused the stale-build 500 above. Add `pnpm --filter shared build` there.

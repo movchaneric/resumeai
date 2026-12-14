@@ -1,9 +1,9 @@
 import { ChangeSchema } from "./change.js";
 import type { Change, ReviewDecision } from "./change.js";
 import { applyChanges } from "./applyChanges.js";
-import type { ItemId } from "./common.js";
+import type { ChangeId, ItemId } from "./common.js";
 import type { Cv } from "./cv.js";
-import { bulletParents, originalBulletIds, textItems } from "./cvItems.js";
+import { allIds, bulletParents, originalBulletIds, textItems } from "./cvItems.js";
 
 /** The Change with the user's version in place of the proposal: `revised`, with their `after` or `orderedItemIds`. */
 export function reviseChange(change: Change, decision: ReviewDecision): Change {
@@ -50,37 +50,46 @@ export function userDrops(original: Cv, drops: ItemId[]): Change[] {
 /** The Changes the Tailored CV is built from: accepted and revised ones. */
 export const keptChanges = (changes: Change[]): Change[] => changes.filter((c) => c.status === "accepted" || c.status === "revised");
 
+/** A problem with a Review: the message, and the Change and Item it concerns when it names a known one (never user text). */
+export type ReviewProblem = { message: string; changeId?: ChangeId; itemId?: ItemId };
+
 /**
- * The first thing wrong with the drops, as a message naming the Item, or null. `decided` is the Changes with the decisions
+ * The first thing wrong with the drops, as a message naming the Item (with the `itemId` when it is an Item of the Run's CV,
+ * and the `changeId` when the message names a Change), or null. `decided` is the Changes with the decisions
  * applied. A drop must be a bullet of a job, project or education entry in the ORIGINAL CV, once; it can be a bullet a
  * condensing Change already removes only if the user rejected that Change; a bullet with a `replace` needs that
  * Change rejected (one kept Change per Item); and in the CV the decisions and drops produce, every entry that had bullets keeps
  * one. A cited bullet may be dropped: the never-drop-cited rule binds the model, not the user.
  */
-export function dropProblem(original: Cv, changes: Change[], decided: Change[], drops: ItemId[]): string | null {
+export function dropProblem(original: Cv, changes: Change[], decided: Change[], drops: ItemId[]): ReviewProblem | null {
   if (drops.length === 0) return null;
   const originalBullets = originalBulletIds(original);
   const withAdds = originalBulletIds(applyChanges(original, changes));
+  const known = new Set<string>([...allIds(original), ...allIds(applyChanges(original, changes))]);
   const seen = new Set<string>();
   for (const id of drops) {
-    if (seen.has(id)) return `Drop ${id} appears more than once.`;
+    const about = known.has(id) ? { itemId: id } : {};
+    if (seen.has(id)) return { message: `Drop ${id} appears more than once.`, ...about };
     seen.add(id);
     if (!originalBullets.has(id)) {
-      return withAdds.has(id)
-        ? `Drop ${id}: the tailor added this bullet; reject its Change instead.`
-        : `Drop ${id}: not a bullet of a job, project or education entry in your CV.`;
+      return {
+        message: withAdds.has(id)
+          ? `Drop ${id}: the tailor added this bullet; reject its Change instead.`
+          : `Drop ${id}: not a bullet of a job, project or education entry in your CV.`,
+        ...about,
+      };
     }
     const removing = decided.find((c) => c.op === "remove" && c.targetItemId === id && c.status === "accepted");
-    if (removing) return `Drop ${id}: Change ${removing.id} already removes it.`;
+    if (removing) return { message: `Drop ${id}: Change ${removing.id} already removes it.`, ...about, changeId: removing.id };
     const rewriting = decided.find((c) => c.op === "replace" && c.targetItemId === id && c.status !== "rejected");
-    if (rewriting) return `Drop ${id}: reject its Change ${rewriting.id} to drop it.`;
+    if (rewriting) return { message: `Drop ${id}: reject its Change ${rewriting.id} to drop it.`, ...about, changeId: rewriting.id };
   }
 
   const result = applyChanges(original, keptChanges([...decided, ...userDrops(original, drops)]));
   const left = new Map(bulletParents(result).map((p) => [p.id as string, p.bullets.length]));
   for (const parent of bulletParents(original)) {
     const dropped = parent.bullets.find((b) => seen.has(b.id));
-    if (dropped && left.get(parent.id) === 0) return `Drop ${dropped.id}: ${parent.id} would be left with no bullet; keep at least one.`;
+    if (dropped && left.get(parent.id) === 0) return { message: `Drop ${dropped.id}: ${parent.id} would be left with no bullet; keep at least one.`, itemId: dropped.id };
   }
   return null;
 }

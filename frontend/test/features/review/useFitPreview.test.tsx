@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewFit, ReviewSubmission } from "@resume-ai/shared";
-import { PREVIEW_DEBOUNCE_MS, createReviewReducer, initialReviewState, invalidReviewTarget, useFitPreview } from "@/features/review";
+import { PREVIEW_DEBOUNCE_MS, createReviewReducer, initialReviewState, useFitPreview } from "@/features/review";
 import type { ReviewAction, ReviewState } from "@/features/review";
 import { reviewRunView } from "../../fixtures/runViews";
 import { server } from "../../helpers/server";
@@ -111,7 +111,7 @@ describe("useFitPreview", () => {
   });
 
   it("maps a 400 INVALID_REVIEW to the Change the message names", async () => {
-    server.use(http.post(URL, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: the text is not allowed." }, { status: 400 })));
+    server.use(http.post(URL, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: the text is not allowed.", changeId: "c5" }, { status: 400 })));
     const { result, send } = setup();
     send({ type: "revise", changeId: "c5", after: "Bad words." });
     await tick(PREVIEW_DEBOUNCE_MS);
@@ -121,8 +121,17 @@ describe("useFitPreview", () => {
     expect(result.current.fit).toEqual(run.fit);
   });
 
+  it("does not read the message: a body without changeId gives null", async () => {
+    server.use(http.post(URL, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Decision for c5: the text is not allowed." }, { status: 400 })));
+    const { result, send } = setup();
+    send({ type: "revise", changeId: "c5", after: "Bad words." });
+    await tick(PREVIEW_DEBOUNCE_MS);
+    await vi.waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toEqual({ kind: "invalid", message: "Decision for c5: the text is not allowed.", changeId: null, itemId: null });
+  });
+
   it("maps a drop message to the Item and the Change it names", async () => {
-    server.use(http.post(URL, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Drop b2: reject its Change c5 to drop it." }, { status: 400 })));
+    server.use(http.post(URL, () => HttpResponse.json({ code: "INVALID_REVIEW", message: "Drop b2: reject its Change c5 to drop it.", changeId: "c5", itemId: "b2" }, { status: 400 })));
     const { result, send } = setup();
     send({ type: "reject", changeId: "c5" }, { type: "drop", itemId: "b2" as never });
     await tick(PREVIEW_DEBOUNCE_MS);
@@ -156,16 +165,5 @@ describe("useFitPreview", () => {
     const { result } = setup();
     act(() => result.current.setFit(over));
     expect(result.current.fit).toEqual(over);
-  });
-});
-
-describe("invalidReviewTarget", () => {
-  const sub: ReviewSubmission = { decisions: [], drops: ["b2" as never] };
-  it("finds whole IDs only", () => {
-    expect(invalidReviewTarget("Decision for c1: nope.", run, sub)).toEqual({ changeId: "c1", itemId: null });
-    expect(invalidReviewTarget("Decision for c10: nope.", run, sub)).toEqual({ changeId: null, itemId: null });
-    expect(invalidReviewTarget("Drop b3: Change c3 already removes it.", run, sub)).toEqual({ changeId: "c3", itemId: "b3" });
-    expect(invalidReviewTarget("Drop exp1: exp1 would be left with no bullet.", run, sub)).toEqual({ changeId: null, itemId: "exp1" });
-    expect(invalidReviewTarget("Something else.", run, sub)).toEqual({ changeId: null, itemId: null });
   });
 });

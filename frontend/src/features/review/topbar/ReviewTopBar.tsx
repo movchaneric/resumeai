@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ChevronRight, Link2, Trash2 } from "lucide-react";
 import { ApiError, submitReview } from "@/api";
-import { clearSavedReview, invalidReviewTarget, type ReviewRun, type UseReview } from "@/features/review";
+import { clearSavedReview, type ReviewRun, type UseReview } from "@/features/review";
 import { DeleteRunDialog } from "@/features/run/DeleteRunDialog";
 import { runKey } from "@/features/run/useRun";
 import { ChecklistDrawer } from "@/features/review/topbar/ChecklistDrawer";
@@ -53,7 +53,7 @@ function nextUnreviewed(review: UseReview): string | null {
  *
  * Submit errors: a 202 clears the saved review and refreshes the Run (so the progress view shows). A 400 `CV_TOO_LONG` sets
  * the fit from `details.overByLines`, closes the dialog and opens the fit popover with the message and focus. A 400
- * `INVALID_REVIEW` closes the dialog, selects the named Change and shows the message in an alert under the bar (the dialog
+ * `INVALID_REVIEW` closes the dialog, selects the Change named by the body's `changeId` (none when it has none) and shows the message in an alert under the bar (the dialog
  * would cover the card, and the card is the page's).
  */
 export function ReviewTopBar({ run, review, onHighlightChanges, checklistOpen: controlledOpen, onChecklistOpenChange, compact = false, submitOpen: controlledSubmit, onSubmitOpenChange }: ReviewTopBarProps) {
@@ -87,8 +87,8 @@ export function ReviewTopBar({ run, review, onHighlightChanges, checklistOpen: c
         setOpenFitAfterDialog(true);
         setSubmitOpen(false);
       } else if (error instanceof ApiError && error.status === 400 && error.code === "INVALID_REVIEW") {
-        const { changeId } = invalidReviewTarget(error.message, run, review.toSubmission());
-        if (changeId !== null) setSelectAfterDialog(changeId);
+        const { changeId } = error.details;
+        if (typeof changeId === "string") setSelectAfterDialog(changeId);
         setInvalidMessage(error.message);
         setSubmitOpen(false);
       } else {

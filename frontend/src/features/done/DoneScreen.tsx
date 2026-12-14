@@ -129,7 +129,7 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
             {gaps.slice(0, GAP_SUMMARY_LIMIT).map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{r.text}</span>
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] sm:justify-between">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 basis-full text-[13px] sm:basis-auto sm:justify-between">
                   {r.confirmedGap && <Chip variant="badge">Confirmed Gap</Chip>}
                   <span>
                     <span className="sr-only">Verdict after tailoring: </span>
@@ -146,7 +146,7 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
                 setShowRequirements(true);
                 setFocusList(true);
               }}
-              className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline"
+              className="mt-2 inline-flex min-h-[44px] items-center font-semibold text-accent underline"
             >
               and {hidden} more
             </button>

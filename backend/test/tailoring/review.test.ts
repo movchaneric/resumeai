@@ -84,5 +84,7 @@ describe("the IDs a problem carries", () => {
   it("passes a drop problem's Item and Change through", () => {
     expect(reviewProblem(testCv(), [remove], decide("accept"), [], ["exp1.b2"] as never)).toMatchObject({ itemId: "exp1.b2", changeId: remove.id });
     expect(reviewProblem(testCv(), [], [], [], ["exp9.b1"] as never)).not.toHaveProperty("itemId");
+    expect(reviewProblem(testCv(), [], [], [], ["skills"] as never)).not.toHaveProperty("itemId");
+    expect(reviewProblem(testCv(), [], [], [], ["skill1"] as never)).toMatchObject({ itemId: "skill1" });
   });
 });

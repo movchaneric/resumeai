@@ -22,6 +22,16 @@ describe("applyDecisions with user drops", () => {
 });
 
 describe("dropProblem", () => {
+  it("names no Item for a reserved list ID, but still names real Items", () => {
+    const cv = testCv();
+    for (const list of ["skills", "experience", "education", "projects", "certifications"]) {
+      const problem = dropProblem(cv, [], [], [list] as never)!;
+      expect(problem.message).toBe(`Drop ${list}: not a bullet of a job, project or education entry in your CV.`);
+      expect(problem).not.toHaveProperty("itemId");
+    }
+    expect(dropProblem(cv, [], [], ["skill1"] as never)).toHaveProperty("itemId", "skill1");
+    expect(dropProblem(cv, [], [], ["exp1"] as never)).toHaveProperty("itemId", "exp1");
+  });
   it("accepts a drop of an original bullet and rejects one that would empty its entry", () => {
     const cv = testCv();
     expect(dropProblem(cv, [], [], ["exp1.b2"] as never)).toBeNull();

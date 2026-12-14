@@ -204,6 +204,20 @@ describe("Done screen", () => {
       await expectNoSeriousViolations(container);
     });
 
+    it("styles the gap card: bold 17px heading, divided list, chip before verdict, tall button", async () => {
+      serveRun(RUN_ID, runView("completed", { requirements: [req("c", "unmet", { confirmedGap: true }), ...many(5)] }));
+      renderApp(PATH);
+      const heading = await screen.findByRole("heading", { name: "6 must-haves not fully met" });
+      expect(heading).toHaveClass("text-[17px]", "font-bold");
+      const list = within(heading.parentElement!).getByRole("list");
+      expect(list).toHaveClass("divide-y", "divide-line");
+      const row = within(list).getAllByRole("listitem")[0]!;
+      const chip = within(row).getByText("Confirmed Gap");
+      const verdict = within(row).getByText("unmet");
+      expect(chip.compareDocumentPosition(verdict) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole("button", { name: "and 1 more" })).toHaveClass("min-h-11");
+    });
+
     it("uses the singular heading for one gap", async () => {
       serveRun(RUN_ID, runView("completed", { requirements: [req("a", "unmet")] }));
       renderApp(PATH);
@@ -230,7 +244,10 @@ describe("Done screen", () => {
     ])("replaces the card with one line when no must-have is unmet", async (requirements, line) => {
       serveRun(RUN_ID, runView("completed", { requirements }));
       const { container } = renderApp(PATH);
-      expect(await screen.findByText(line)).toBeInTheDocument();
+      const lineEl = await screen.findByText(line);
+      expect(lineEl).toBeInTheDocument();
+      expect(lineEl.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+      expect(lineEl.textContent).toBe(line);
       expect(screen.queryByText(/not fully met$/, { selector: "h2" })).not.toBeInTheDocument();
       expect(screen.getAllByRole("status")).toHaveLength(1);
       await expectNoSeriousViolations(container);

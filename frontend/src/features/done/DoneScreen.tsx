@@ -124,16 +124,18 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
 
       {gaps.length > 0 ? (
         <div className="w-full rounded-hero bg-surface p-4 text-left ring-1 ring-line">
-          <h2 className="text-[15px] font-semibold">{gapHeading(gaps.length)}</h2>
-          <ul className="mt-2 flex flex-col gap-2 text-[15px]">
+          <h2 className="text-[17px] font-bold">{gapHeading(gaps.length)}</h2>
+          <ul className="mt-2 divide-y divide-line text-[15px]">
             {gaps.slice(0, GAP_SUMMARY_LIMIT).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="[overflow-wrap:anywhere]">{r.text}</span>
-                <span className="text-[13px]">
-                  <span className="sr-only">Verdict after tailoring: </span>
-                  <Verdict verdict={r.after.verdict} />
+              <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{r.text}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] sm:justify-between">
+                  {r.confirmedGap && <Chip variant="badge">Confirmed Gap</Chip>}
+                  <span>
+                    <span className="sr-only">Verdict after tailoring: </span>
+                    <Verdict verdict={r.after.verdict} />
+                  </span>
                 </span>
-                {r.confirmedGap && <Chip variant="badge">Confirmed Gap</Chip>}
               </li>
             ))}
           </ul>
@@ -144,14 +146,17 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
                 setShowRequirements(true);
                 setFocusList(true);
               }}
-              className="mt-2 font-semibold text-accent underline"
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline"
             >
               and {hidden} more
             </button>
           )}
         </div>
       ) : (
-        <p className="text-[15px] text-fg-2">{line}</p>
+        <p className="flex items-center gap-2 text-[15px] text-fg-2">
+          <Check aria-hidden="true" size={18} strokeWidth={2.5} className="text-ok" />
+          {line}
+        </p>
       )}
 
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">

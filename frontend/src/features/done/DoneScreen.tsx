@@ -8,7 +8,7 @@ import { Chip } from "@/ui/Chip";
 import { CvPage, RequirementRow, Verdict, evidenceOf, useEvidenceTexts } from "@/features/review";
 import { DeleteRunDialog } from "@/features/run/DeleteRunDialog";
 import { DownloadLink } from "@/features/done/DownloadLink";
-import { GAP_SUMMARY_LIMIT, doneStats, formatExpiry, gapHeading, hiddenGapCount, mustHaveGaps, noGapLine, requirementGroups } from "@/features/done/stats";
+import { GAP_SUMMARY_LIMIT, doneStats, expiryLine, gapHeading, hiddenGapCount, mustHaveGaps, noGapLine, requirementGroups } from "@/features/done/stats";
 
 type Completed = Extract<RunView, { status: "completed" }>;
 
@@ -197,7 +197,7 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
       )}
       <DeleteRunDialog runId={run.id} open={deleting} onOpenChange={setDeleting} />
 
-      <p className="text-sm text-fg-3">Deleted automatically on {formatExpiry(run.expiresAt)}.</p>
+      <p className="text-sm text-fg-3">{expiryLine(run.expiresAt, new Date(), "en-GB")}</p>
     </section>
   );
 }

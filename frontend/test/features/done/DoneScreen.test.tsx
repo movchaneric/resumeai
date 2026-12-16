@@ -70,7 +70,22 @@ describe("Done screen", () => {
     expect(screen.getByRole("link", { name: "Download Word" })).toHaveAttribute("href", `/api/runs/${RUN_ID}/cv.docx`);
     expect(screen.getByRole("button", { name: "See what changed" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Tailor for another job" })).toHaveAttribute("href", "/");
-    expect(screen.getByText(/^Deleted automatically on .+\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Deleted automatically (in \d+ days? |today )\(.+\)$/)).toBeInTheDocument();
+  });
+
+  describe("expiry footnote", () => {
+    afterEach(() => vi.useRealTimers());
+    it.each([
+      ["2026-12-23T12:00:00", /^Deleted automatically in 7 days \(23 Dec 2026\)$/],
+      ["2026-12-17T12:00:00", /^Deleted automatically in 1 day \(.+\)$/],
+      ["2026-12-16T20:00:00", /^Deleted automatically today \(.+\)$/],
+    ])("expiresAt %s reads right", async (local, pattern) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-16T09:00:00"));
+      serveRun(RUN_ID, runView("completed", { expiresAt: new Date(local).toISOString() }));
+      renderApp(PATH);
+      expect(await screen.findByText(pattern)).toBeInTheDocument();
+    });
   });
 
   it("shows the CV with only the kept Changes' marks, read-only, and goes back to Done", async () => {

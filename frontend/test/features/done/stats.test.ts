@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doneStats, formatExpiry, gapHeading, hiddenGapCount, mustHaveGaps, noGapLine, requirementGroups } from "@/features/done/stats";
+import { daysUntil, doneStats, expiryLine, formatExpiry, gapHeading, hiddenGapCount, mustHaveGaps, noGapLine, requirementGroups } from "@/features/done/stats";
 import { req, runView } from "../../fixtures/runViews";
 import type { RequirementCoverageSummary } from "@resume-ai/shared";
 
@@ -9,6 +9,32 @@ const ids = (rs: { id: string }[]) => rs.map((r) => r.id);
 describe("formatExpiry", () => {
   it("formats the medium date in a fixed locale and zone", () => {
     expect(formatExpiry("2026-11-03T10:00:00.000Z", "en-GB", "UTC")).toBe("3 Nov 2026");
+  });
+});
+
+describe("daysUntil and expiryLine", () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const line = (iso: string, tz = "UTC") => expiryLine(iso, now, "en-GB", tz);
+  it("counts whole days", () => {
+    expect(line("2026-12-23T12:00:00Z")).toBe("Deleted automatically in 7 days (23 Dec 2026)");
+    expect(line("2026-12-18T01:00:00Z")).toBe("Deleted automatically in 2 days (18 Dec 2026)");
+  });
+  it("says 1 day, including under 24 hours across midnight", () => {
+    expect(line("2026-12-17T12:00:00Z")).toBe("Deleted automatically in 1 day (17 Dec 2026)");
+    expect(daysUntil("2026-12-17T00:30:00Z", new Date("2026-12-16T23:00:00Z"), "UTC")).toBe(1);
+  });
+  it("says today on the same date", () => {
+    expect(line("2026-12-16T23:59:00Z")).toBe("Deleted automatically today (16 Dec 2026)");
+  });
+  it("clamps a past date to 0", () => {
+    expect(daysUntil("2026-12-10T12:00:00Z", now, "UTC")).toBe(0);
+    expect(line("2026-12-10T12:00:00Z")).toMatch(/^Deleted automatically today /);
+  });
+  it("uses the calendar in the given zone", () => {
+    // 16 Dec 12:00Z is 17 Dec 01:00 in Auckland; expiry 17 Dec 12:00Z is 18 Dec 01:00 there.
+    expect(daysUntil("2026-12-17T12:00:00Z", now, "Pacific/Auckland")).toBe(1);
+    expect(daysUntil("2026-12-16T02:00:00Z", new Date("2026-12-15T20:00:00Z"), "Pacific/Auckland")).toBe(0);
+    expect(daysUntil("2026-12-16T02:00:00Z", new Date("2026-12-15T20:00:00Z"), "UTC")).toBe(1);
   });
 });
 

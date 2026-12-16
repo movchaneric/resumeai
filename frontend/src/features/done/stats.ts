@@ -26,7 +26,26 @@ export function formatExpiry(iso: string, locale?: string, timeZone?: string): s
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(iso));
 }
 
-const RANK = { unmet: 0, partially_met: 1, met: 2 } as const;
+function calendarDay(date: Date, timeZone?: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "numeric", day: "numeric", timeZone }).formatToParts(date);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day"));
+}
+
+/** Whole calendar days from today to `iso` in the given time zone (browser's by default), never below 0. */
+export function daysUntil(iso: string, now: Date = new Date(), timeZone?: string): number {
+  const diff = Math.round((calendarDay(new Date(iso), timeZone) - calendarDay(now, timeZone)) / 86_400_000);
+  return Math.max(0, diff);
+}
+
+/** "Deleted automatically in 7 days (23 Dec 2026)", "in 1 day (...)" or "today (...)". */
+export function expiryLine(iso: string, now: Date = new Date(), locale?: string, timeZone?: string): string {
+  const days = daysUntil(iso, now, timeZone);
+  const when = days === 0 ? "today" : `in ${days} ${days === 1 ? "day" : "days"}`;
+  return `Deleted automatically ${when} (${formatExpiry(iso, locale, timeZone)})`;
+}
+
+const RANK ={ unmet: 0, partially_met: 1, met: 2 } as const;
 
 /** Stable sort by the verdict after tailoring: unmet, partially met, met. Ties keep the order of `reqs`. */
 function gapFirst(reqs: RequirementCoverageSummary[]): RequirementCoverageSummary[] {

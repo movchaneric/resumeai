@@ -28,6 +28,12 @@ port = 5432
 ready = "pg_isready -h 127.0.0.1 -U resume"   # TCP: the image's init server is socket-only
 env = { POSTGRES_USER = "resume", POSTGRES_PASSWORD = "resume" }
 
+# For the Browser check: the frontend alone, with made-up server answers.
+[app]
+start = "pnpm --filter frontend exec vite --port 5173 --strictPort"
+url = "http://localhost:5173"
+hints = "A Run's screen is /runs/:id (router.tsx). Made-up Run views: frontend/test/fixtures/runViews.ts (RUN_ID)."
+
 [models]
 # build = "opus"
 

@@ -76,7 +76,7 @@ describe("Done screen", () => {
   describe("expiry footnote", () => {
     afterEach(() => vi.useRealTimers());
     it.each([
-      ["2026-12-23T12:00:00", /^Deleted automatically in 7 days \(.+\)$/],
+      ["2026-12-23T12:00:00", /^Deleted automatically in 7 days \(23 Dec 2026\)$/],
       ["2026-12-17T12:00:00", /^Deleted automatically in 1 day \(.+\)$/],
       ["2026-12-16T20:00:00", /^Deleted automatically today \(.+\)$/],
     ])("expiresAt %s reads right", async (local, pattern) => {

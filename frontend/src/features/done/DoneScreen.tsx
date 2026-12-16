@@ -197,7 +197,7 @@ export function DoneScreen({ run, notice }: { run: Completed; notice: string }) 
       )}
       <DeleteRunDialog runId={run.id} open={deleting} onOpenChange={setDeleting} />
 
-      <p className="text-sm text-fg-3">{expiryLine(run.expiresAt)}</p>
+      <p className="text-sm text-fg-3">{expiryLine(run.expiresAt, new Date(), "en-GB")}</p>
     </section>
   );
 }

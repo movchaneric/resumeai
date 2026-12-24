@@ -49,6 +49,7 @@ describe("My Runs route", () => {
     serveMyRuns([]);
     const { container } = renderApp("/runs");
     expect(await screen.findByText("No Runs yet")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Tailor a CV" })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Tailor a CV" })).toHaveAttribute("href", "/");
     await expectNoSeriousViolations(container);
   });
@@ -74,6 +75,9 @@ describe("My Runs route", () => {
     const { container } = renderApp("/runs");
     const rows = await screen.findAllByRole("listitem");
     expect(rows).toHaveLength(2);
+    const tailor = screen.getByRole("link", { name: "Tailor a CV" });
+    expect(tailor).toHaveAttribute("href", "/");
+    expect(tailor.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(rows[0]!).getByText("Backend Engineer")).toBeInTheDocument();
     expect(within(rows[0]!).getByText(/Acme/)).toBeInTheDocument();
     expect(within(rows[0]!).getByText("Done")).toBeInTheDocument();

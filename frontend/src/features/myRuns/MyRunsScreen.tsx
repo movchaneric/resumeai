@@ -13,6 +13,17 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
+function TailorLink() {
+  return (
+    <Link
+      to="/"
+      className="inline-flex min-h-12 items-center self-start rounded-btn bg-fg px-5 text-[15px] font-semibold text-surface transition-colors duration-150 hover:bg-fg-2"
+    >
+      Tailor a CV
+    </Link>
+  );
+}
+
 /** The signed-in person's Owned Runs, newest first (the API sorts). */
 export function MyRunsScreen() {
   const toast = useToast();
@@ -44,17 +55,13 @@ export function MyRunsScreen() {
     return (
       <Frame>
         <p role="status" className="text-fg-2">No Runs yet</p>
-        <Link
-          to="/"
-          className="inline-flex min-h-12 items-center self-start rounded-btn bg-fg px-5 text-[15px] font-semibold text-surface transition-colors duration-150 hover:bg-fg-2"
-        >
-          Tailor a CV
-        </Link>
+        <TailorLink />
       </Frame>
     );
   }
   return (
     <Frame>
+      <TailorLink />
       <ul className="flex flex-col gap-3">
         {runs.data.runs.map((run) => (
           <RunRow key={run.id} run={run} onDownloadError={onDownloadError} />
